@@ -15,7 +15,7 @@ export const englishLabels: EditorLabels = {
   formatTools: "Format",
   undo: "Undo",
   redo: "Redo",
-  openFile: "Open an Excel, CSV or TSV file (or drop one)",
+  openFile: "Open an Excel, CSV or TSV file",
   insertRow: "Insert rows",
   insertColumn: "Insert columns",
   deleteRow: "Delete rows",

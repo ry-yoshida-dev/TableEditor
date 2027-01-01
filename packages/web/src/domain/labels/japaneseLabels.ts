@@ -15,7 +15,7 @@ export const japaneseLabels: EditorLabels = {
   formatTools: "書式",
   undo: "元に戻す",
   redo: "やり直す",
-  openFile: "Excel / CSV / TSV を開く（ドロップも可）",
+  openFile: "Excel / CSV / TSV を開く",
   insertRow: "行を挿入",
   insertColumn: "列を挿入",
   deleteRow: "行を削除",
