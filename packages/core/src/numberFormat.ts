@@ -1,4 +1,5 @@
 import { formatCell } from "./cellText.js";
+import { formatDate, formatEditableDate } from "./dateText.js";
 import type { CellValue } from "./Table.js";
 
 /** How numbers are written. The value itself keeps every digit. */
@@ -7,7 +8,9 @@ export type NumberFormat =
   | { readonly kind: "currency"; readonly decimals: number; readonly symbol: string }
   /** 0.12 is written as 12%. */
   | { readonly kind: "percent"; readonly decimals: number }
-  | { readonly kind: "scientific"; readonly decimals: number };
+  | { readonly kind: "scientific"; readonly decimals: number }
+  /** A date or time, see {@link formatDate} for the number and the pattern. */
+  | { readonly kind: "date"; readonly pattern: string };
 
 /** Most decimals a format can show. */
 export const MAXIMUM_DECIMALS = 10;
@@ -28,23 +31,29 @@ export function formatValue(value: CellValue, format: NumberFormat | null): stri
       return getFormatter("percent", format.decimals, false).format(value);
     case "scientific":
       return value.toExponential(format.decimals);
+    case "date":
+      return formatDate(value, format.pattern) ?? formatCell(value);
   }
+}
+
+/** Text that gives the value back when it is entered: dates are written out, and numbers keep every digit. */
+export function formatPlain(value: CellValue, format: NumberFormat | null): string {
+  const date = format?.kind === "date" && typeof value === "number" ? formatEditableDate(value) : null;
+  return date ?? formatCell(value);
 }
 
 /** Format showing more or fewer decimals than now, starting from those the value has. */
 export function changeDecimals(format: NumberFormat | null, value: CellValue, step: 1 | -1): NumberFormat {
   const current: NumberFormat = format ?? { kind: "number", decimals: countDecimals(value), isGrouped: false };
+  if (current.kind === "date") {
+    return current;
+  }
   return { ...current, decimals: Math.min(Math.max(current.decimals + step, 0), MAXIMUM_DECIMALS) };
 }
 
 /** Whether two formats write numbers alike. */
 export function isSameNumberFormat(a: NumberFormat | null, b: NumberFormat | null): boolean {
-  if (a === null || b === null || a.kind !== b.kind || a.decimals !== b.decimals) {
-    return a === b;
-  }
-  const isGrouped = (format: NumberFormat): boolean => format.kind === "number" && format.isGrouped;
-  const symbolOf = (format: NumberFormat): string => (format.kind === "currency" ? format.symbol : "");
-  return isGrouped(a) === isGrouped(b) && symbolOf(a) === symbolOf(b);
+  return a === b || (a !== null && b !== null && describeFormat(a) === describeFormat(b));
 }
 
 /** Number of decimals a value is written with when it has no format. */
@@ -68,4 +77,18 @@ function getFormatter(style: "decimal" | "percent", decimals: number, isGrouped:
   });
   formatters.set(key, formatter);
   return formatter;
+}
+
+function describeFormat(format: NumberFormat): string {
+  switch (format.kind) {
+    case "number":
+      return `number ${format.decimals} ${String(format.isGrouped)}`;
+    case "currency":
+      return `currency ${format.decimals} ${format.symbol}`;
+    case "percent":
+    case "scientific":
+      return `${format.kind} ${format.decimals}`;
+    case "date":
+      return `date ${format.pattern}`;
+  }
 }

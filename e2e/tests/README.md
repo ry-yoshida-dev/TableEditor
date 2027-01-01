@@ -10,6 +10,6 @@ Browser tests by area.
 |-----------|----------------|
 | [cells.spec.ts](cells.spec.ts) | Entering, selecting, the clipboard, rows and columns |
 | [formatting.spec.ts](formatting.spec.ts) | Fonts, colors and popups |
-| [layout.spec.ts](layout.spec.ts) | Lines, number formats, sizes, freezing, searching and saving |
+| [layout.spec.ts](layout.spec.ts) | Lines, number formats, sizes, freezing, merging, searching and files |
 | [sheets.spec.ts](sheets.spec.ts) | Sheets, files and narrow windows |
 | [support](support/README.md) | Helpers of the tests |

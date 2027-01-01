@@ -1,6 +1,7 @@
 import { type CellRange, normalizeRange } from "./CellRange.js";
 import { type CellBorders, type CellStyle, changeCellStyle, DEFAULT_CELL_STYLE } from "./CellStyle.js";
 import { type FillDirection, fillRange, repeatRange } from "./fillRange.js";
+import { formatPlain } from "./numberFormat.js";
 import { findSortedOrder, reorderRows, type SortDirection } from "./sortRows.js";
 import { applyStructureEdit, type StructureEdit } from "./structureEdit.js";
 import { clearRange, getCell, type Grid, readRange, type Table, writeBlock } from "./Table.js";
@@ -21,6 +22,19 @@ export interface Cells {
 export interface TransposedCells {
   readonly cells: Cells;
   readonly range: CellRange;
+}
+
+/** Values with dates as text, for what has no number formats, such as a CSV file. */
+export function toPlainTable({ table, styles }: Cells): Table {
+  return table.map((row, rowIndex) => {
+    const isDated = styles[rowIndex]?.some((style) => style?.numberFormat?.kind === "date") ?? false;
+    return isDated
+      ? row.map((value, column) => {
+          const format = getCell(styles, rowIndex, column)?.numberFormat ?? null;
+          return typeof value === "number" && format?.kind === "date" ? formatPlain(value, format) : value;
+        })
+      : row;
+  });
 }
 
 /** Cells of a range, to be written elsewhere. */

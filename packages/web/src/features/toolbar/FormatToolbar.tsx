@@ -12,6 +12,7 @@ import { BorderButton } from "./BorderButton.js";
 import { ColorButton } from "./ColorButton.js";
 import { FontButton } from "./FontButton.js";
 import { FontSizeField } from "./FontSizeField.js";
+import { MergeButton } from "./MergeButton.js";
 import { NumberFormatButton } from "./NumberFormatButton.js";
 
 export interface FormatToolbarProps {
@@ -97,6 +98,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
       <ToolButton label={labels.isWrapped} isPressed={style.isWrapped} onClick={run(() => session.toggleStyle("isWrapped"))}>
         <Icon name="wrap" />
       </ToolButton>
+      <MergeButton />
       <span className="te-separator" />
       <NumberFormatButton format={style.numberFormat} />
       <ToolButton label={labels.fewerDecimals} onClick={run(() => session.changeDecimals(-1))}>

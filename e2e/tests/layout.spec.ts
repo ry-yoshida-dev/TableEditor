@@ -133,9 +133,60 @@ test("finds and replaces", async ({ editor }) => {
 
 test("saves the sheet as a CSV file", async ({ editor }) => {
   const download = editor.page.waitForEvent("download");
-  await editor.button("CSVで保存").click();
+  await editor.button("ファイルに保存").click();
+  await editor.page.getByRole("menuitem", { name: "CSV・表示中のシート" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("売上.csv");
   const content = await readFile(await file.path(), "utf8");
   expect(content.split("\r\n").slice(0, 2)).toEqual(["\uFEFF月,本店,駅前店,郊外店,平均気温,メモ", "1,120,88,64,6,初売り"]);
+});
+
+test("merges cells, moves past them, and splits them", async ({ editor }) => {
+  const title = editor.cell("本店");
+  await editor.select("B1:D1");
+  await editor.button("セルの結合").click();
+  await editor.page.getByRole("menuitem", { name: "結合して中央揃え" }).click();
+  await expect(editor.status).toContainText("2 個の値は消えています");
+  await expect(title).toHaveCSS("width", "276px");
+  await expect(editor.address).toHaveValue("B1");
+  await editor.press("ArrowRight");
+  await expect(editor.address).toHaveValue("E1");
+  await editor.press("ArrowLeft");
+  await editor.page.keyboard.type("全店");
+  expect((await editor.input.boundingBox())?.width).toBe(276);
+  await editor.press("Enter", "ArrowDown");
+  const { x, y } = await editor.locate(0, 3);
+  await editor.page.mouse.click(x, y);
+  await expect(editor.value).toHaveValue("全店");
+  await editor.button("セルの結合").click();
+  await editor.page.getByRole("menuitem", { name: "結合を解除" }).click();
+  await expect(editor.address).toHaveValue("B1:D1");
+});
+
+test("saves an Excel workbook and opens it again", async ({ editor }) => {
+  await editor.select("A15:B15");
+  await editor.button("セルの結合").click();
+  await editor.page.getByRole("menuitem", { name: "結合", exact: true }).click();
+  await editor.page.keyboard.type("46027");
+  await editor.press("Enter", "ArrowUp");
+  await editor.button("表示形式").click();
+  await editor.page.getByRole("button", { name: /^日付 \d+\/\d+\/\d+$/ }).click();
+  await expect(editor.cell("2026/1/5")).toBeVisible();
+  await expect(editor.value).toHaveValue("2026/1/5");
+  const download = editor.page.waitForEvent("download");
+  await editor.button("ファイルに保存").click();
+  await editor.page.getByRole("menuitem", { name: /^Excel/ }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("ブック.xlsx");
+  await editor.drop("ブック.xlsx", [...(await readFile(await file.path()))]);
+  await expect(editor.status).toHaveText("ブック.xlsx から 2 シートを読み込みました");
+  await expect(editor.tabs).toHaveText(["売上", "売上 (2)", "商品 (2)", "商品"]);
+  await editor.expectValues({ A1: "月", B2: "120", A15: "2026/1/5" });
+  await expect(editor.cell("2026/1/5")).toHaveCSS("width", "184px");
+});
+
+test("refuses a broken workbook", async ({ editor }) => {
+  await editor.drop("old.xls", [0xd0, 0xcf, 0x11, 0xe0]);
+  await expect(editor.status).toContainText("old.xls は開けませんでした");
+  await expect(editor.tabs).toHaveCount(2);
 });

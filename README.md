@@ -3,30 +3,34 @@
 ## Overview
 
 TableEditor is a spreadsheet-like table editor for React applications: entering values with the keyboard or an input
-method, copying to and from other spreadsheets, filling, sorting, finding and replacing, several sheets, frozen rows and
-columns, and undo. Each cell has its font, colors, borders, alignment and number format. It reads CSV and TSV files, in
-UTF-8 or Shift_JIS, saves CSV files, and stays responsive with tens of thousands of rows. It does not calculate formulas.
+method, copying to and from other spreadsheets, filling, sorting, finding and replacing, merged cells, several sheets,
+frozen rows and columns, and undo. Each cell has its font, colors, borders, alignment and number format. It opens and
+saves Excel workbooks (`.xlsx`) and CSV files, and stays responsive with tens of thousands of rows. It does not calculate
+formulas; those of a workbook are read as their last results.
 
 | Package | Role |
 |---------|------|
 | [packages/core](packages/core) | Workbooks, cells, and the editing session, without a user interface |
+| [packages/xlsx](packages/xlsx) | Reading and writing Excel workbooks |
 | [packages/web](packages/web) | React `TableEditor` showing a session |
 | [examples/web](examples/web) | Demo page |
 | [e2e](e2e) | Tests driving the demo page in a browser |
 
 ## Installation
 
-The npm packages are attached to each GitHub release as tarballs and are not on the npm registry. Pin both to the same
-release under `overrides` so that the dependency of `@table-editor/web` on `@table-editor/core` resolves to the release:
+The npm packages are attached to each GitHub release as tarballs and are not on the npm registry. Pin them to the
+same release, with `overrides` so that the dependencies between them resolve to the release:
 
 ```json
 {
   "dependencies": {
     "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-core-0.2.0.tgz",
+    "@table-editor/xlsx": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-xlsx-0.2.0.tgz",
     "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-web-0.2.0.tgz"
   },
   "overrides": {
-    "@table-editor/core": "$@table-editor/core"
+    "@table-editor/core": "$@table-editor/core",
+    "@table-editor/xlsx": "$@table-editor/xlsx"
   }
 }
 ```

@@ -15,7 +15,7 @@ export const japaneseLabels: EditorLabels = {
   formatTools: "書式",
   undo: "元に戻す",
   redo: "やり直す",
-  openFile: "CSV / TSV を開く（ドロップも可）",
+  openFile: "Excel / CSV / TSV を開く（ドロップも可）",
   insertRow: "行を挿入",
   insertColumn: "列を挿入",
   deleteRow: "行を削除",
@@ -47,6 +47,9 @@ export const japaneseLabels: EditorLabels = {
   alignments: { left: "左揃え", center: "中央揃え", right: "右揃え" },
   verticalAlignments: { top: "上揃え", middle: "上下中央揃え", bottom: "下揃え" },
   isWrapped: "折り返して全体を表示",
+  merge: "セルの結合",
+  merges: { center: "結合して中央揃え", all: "結合", rows: "行ごとに結合" },
+  unmerge: "結合を解除",
   paintFormat: "書式のコピー（次に選んだセルに貼り付け）",
   borders: "罫線",
   borderPlacements: {
@@ -63,7 +66,15 @@ export const japaneseLabels: EditorLabels = {
   borderLines: { thin: "細線", medium: "中線", thick: "太線", dashed: "破線", dotted: "点線", double: "二重線" },
   borderColor: "線の色",
   numberFormat: "表示形式",
-  numberFormats: { general: "標準", number: "数値", currency: "通貨", percent: "パーセント", scientific: "指数" },
+  numberFormats: {
+    general: "標準",
+    number: "数値",
+    currency: "通貨",
+    percent: "パーセント",
+    scientific: "指数",
+    date: "日付",
+    time: "時刻",
+  },
   moreDecimals: "小数点以下の桁数を増やす",
   fewerDecimals: "小数点以下の桁数を減らす",
   rangeField: "セル番地",
@@ -83,7 +94,10 @@ export const japaneseLabels: EditorLabels = {
   moveLeft: "左へ移動",
   moveRight: "右へ移動",
   deleteSheet: "削除",
-  saveFile: "CSVで保存",
+  save: "ファイルに保存",
+  saveWorkbook: "Excel（.xlsx）・全シート",
+  saveSheet: "CSV・表示中のシート",
+  workbookName: "ブック",
   search: "検索と置換",
   searchText: "検索する文字",
   replacement: "置き換える文字",
@@ -123,6 +137,14 @@ function describeNotice(notice: TableNotice): string {
       return `${notice.range.top + 1}〜${notice.range.bottom + 1} 行目を ${formatColumn(notice.column)} 列の${notice.direction === "ascending" ? "昇順" : "降順"}で並べ替えました`;
     case "replaced":
       return `${notice.cellCount} 個のセルを置換しました`;
+    case "merged":
+      return `結合しました。先頭以外の ${notice.droppedCount} 個の値は消えています（Ctrl+Z で元に戻せます）`;
+    case "mergedRefused":
+      return "結合したセルを含む範囲は並べ替えできません。先に結合を解除してください";
+    case "workbookOpened":
+      return `${notice.name} から ${notice.sheetCount} シートを読み込みました${notice.formulaCount === 0 ? "" : `（数式 ${notice.formulaCount} 個は計算結果の値になります）`}`;
+    case "fileRefused":
+      return `${notice.name} は開けませんでした。パスワード付きのファイルと .xls には対応していません`;
     case "notFound":
       return "見つかりません";
     case "sheetDeleted":

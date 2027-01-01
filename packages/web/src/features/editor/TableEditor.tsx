@@ -1,7 +1,8 @@
-import { decodeTableFile, parseTableFile, type TableSession } from "@table-editor/core";
+import type { TableSession } from "@table-editor/core";
 import { type CSSProperties, type DragEvent, type ReactElement, useCallback, useMemo, useRef, useState } from "react";
 
 import { EditorContext, type EditorContextValue } from "@/behaviors/EditorContext.js";
+import { openFile } from "@/behaviors/files.js";
 import { type AddFont, useFonts } from "@/behaviors/useFonts.js";
 import { useTableSnapshot } from "@/behaviors/useTableSnapshot.js";
 import type { PopupAnchor } from "@/components/PopupAnchor.js";
@@ -63,8 +64,8 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
     [session, snapshot, texts, focusGrid, openSearch],
   );
 
-  const openFile = async (file: File): Promise<void> => {
-    session.openTable(file.name, parseTableFile(decodeTableFile(await file.arrayBuffer())));
+  const open = async (file: File): Promise<void> => {
+    await openFile(session, file);
     focusGrid();
   };
   const handleDrag = (event: DragEvent): void => {
@@ -83,7 +84,7 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
     setIsDropping(false);
     const file = event.dataTransfer.files[0];
     if (file !== undefined) {
-      void openFile(file);
+      void open(file);
     }
   };
 
@@ -97,7 +98,7 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
         onDragLeave={handleLeave}
         onDrop={handleDrop}
       >
-        <TableToolbar onOpenFile={(file) => void openFile(file)} />
+        <TableToolbar onOpenFile={(file) => void open(file)} />
         <FormatToolbar fonts={fontsHandle} />
         <ValueBar />
         <div className="te-main">

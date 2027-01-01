@@ -1,4 +1,4 @@
-import { type SearchQuery, searchTable } from "@table-editor/core";
+import { type SearchQuery, searchTable, toPlainTable } from "@table-editor/core";
 import { type KeyboardEvent, type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -13,14 +13,14 @@ export interface SearchPanelProps {
 
 /** Finding and replacing text in the active sheet, beside the cells. */
 export function SearchPanel({ request, onClose }: SearchPanelProps): ReactElement {
-  const { session, snapshot, labels } = useEditor();
+  const { session, labels } = useEditor();
   const textRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState<SearchQuery>({ text: "", isCaseSensitive: false, isWholeCell: false });
   const [replacement, setReplacement] = useState("");
-  const { table } = session.getActiveSheet();
-  const found = useMemo(() => searchTable(table, query), [table, query]);
-  const { anchor } = snapshot.selection;
-  const position = found.findIndex(({ row, column }) => row === anchor.row && column === anchor.column);
+  const sheet = session.getActiveSheet();
+  const found = useMemo(() => searchTable(toPlainTable(sheet), query), [sheet, query]);
+  const active = session.getActiveCell();
+  const position = found.findIndex(({ row, column }) => row === active.row && column === active.column);
   const hasNone = found.length === 0;
 
   useEffect(() => {

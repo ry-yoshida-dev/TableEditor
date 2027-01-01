@@ -1,4 +1,4 @@
-import { type CellPosition, formatRange, getCell, type VerticalAlignment } from "@table-editor/core";
+import { formatRange, getCell, type VerticalAlignment } from "@table-editor/core";
 import { type ClipboardEvent, type ReactElement, type RefObject, useLayoutEffect } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -40,11 +40,11 @@ interface FieldShape {
 export function CellInput({ inputRef, left, top, width, height, rowsPerPage }: CellInputProps): ReactElement {
   const editor = useEditor();
   const { session, snapshot, labels } = editor;
-  const { draft, selection } = snapshot;
+  const { draft } = snapshot;
   const text = draft?.text ?? "";
   const isEditing = draft !== null;
 
-  const { row, column }: CellPosition = selection.anchor;
+  const { row, column } = session.getActiveCell();
   const sheet = session.getActiveSheet();
   const style = getCell(sheet.styles, row, column);
   const isWrapped = style?.isWrapped ?? false;
@@ -102,6 +102,8 @@ function fitToText(input: HTMLTextAreaElement, { width, height, isWrapped, verti
     return;
   }
   if (!isWrapped) {
+    // A field is never said to hold less than its own width.
+    input.style.width = "0";
     input.style.width = `${Math.max(width, input.scrollWidth + BORDER_ALLOWANCE)}px`;
   }
   input.style.height = "0";

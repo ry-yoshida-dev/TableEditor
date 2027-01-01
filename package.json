@@ -4,12 +4,13 @@
   "type": "module",
   "workspaces": [
     "packages/core",
+    "packages/xlsx",
     "packages/web",
     "examples/web",
     "e2e"
   ],
   "scripts": {
-    "build": "npm run build --workspace packages/core --workspace packages/web",
+    "build": "npm run build --workspace packages/core --workspace packages/xlsx --workspace packages/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",

@@ -1,4 +1,4 @@
-import { type CellStyle, formatValue, getCell, type Sheet } from "@table-editor/core";
+import { type CellStyle, findMerge, formatValue, getCell, type Sheet } from "@table-editor/core";
 
 import { DEFAULT_COLUMN_WIDTH } from "@/domain/cellDefaults.js";
 import { ROW_PADDING } from "@/domain/rowHeights.js";
@@ -45,14 +45,21 @@ export function measureWrappedHeights(sheet: Sheet, host: HTMLElement, cache: Ma
   return heights;
 }
 
-function findWrappedCells({ table, styles, columnWidths }: Sheet): readonly WrappedCell[] {
+function findWrappedCells({ table, styles, columnWidths, merges }: Sheet): readonly WrappedCell[] {
   return styles.flatMap((rowStyles, row) =>
     rowStyles.flatMap((style, column) => {
       const text = style?.isWrapped === true ? formatValue(getCell(table, row, column), style.numberFormat) : "";
       if (style === null || text === "") {
         return [];
       }
-      const width = columnWidths[column] ?? DEFAULT_COLUMN_WIDTH;
+      const merge = findMerge(merges, row, column) ?? { top: row, bottom: row, left: column, right: column };
+      if (merge.top < merge.bottom) {
+        return [];
+      }
+      const width = Array.from(
+        { length: merge.right - column + 1 },
+        (_column, offset) => columnWidths[column + offset] ?? DEFAULT_COLUMN_WIDTH,
+      ).reduce((total, one) => total + one);
       const key = [width, style.fontFamily, style.fontSize, style.bold, style.italic, text].join("|");
       return [{ row, key, text, style, width }];
     }),

@@ -13,6 +13,12 @@ export type TableNotice =
   | { readonly kind: "sorted"; readonly range: CellRange; readonly column: number; readonly direction: SortDirection }
   | { readonly kind: "replaced"; readonly cellCount: number }
   | { readonly kind: "notFound" }
+  /** Cells were merged, dropping the values of all but one. */
+  | { readonly kind: "merged"; readonly droppedCount: number }
+  /** Merged cells are in the way of sorting. */
+  | { readonly kind: "mergedRefused" }
+  | { readonly kind: "workbookOpened"; readonly name: string; readonly sheetCount: number; readonly formulaCount: number }
+  | { readonly kind: "fileRefused"; readonly name: string }
   | { readonly kind: "sheetDeleted"; readonly name: string }
   | { readonly kind: "fileOpened"; readonly name: string; readonly rowCount: number }
   | { readonly kind: "fontAdded"; readonly name: string }

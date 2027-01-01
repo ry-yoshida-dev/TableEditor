@@ -1,18 +1,32 @@
-import { normalizeRange, type CellRange } from "../CellRange.js";
+import { formatRange, normalizeRange, type CellRange } from "../CellRange.js";
 import { type BorderPlacement, borderCells } from "../borderCells.js";
-import { type Cells, clearCells, fillCells, readCells, sortCells, transposeCells, writeCells } from "../Cells.js";
+import { type Cells, clearCells, fillCells, readCells, sortCells, toPlainTable, transposeCells, writeCells } from "../Cells.js";
 import { type CellBorder, type CellStyle, DEFAULT_CELL_STYLE, formatCells, getCellStyle } from "../CellStyle.js";
-import { formatCell, parseCellText } from "../cellText.js";
+import { parseCellText } from "../cellText.js";
+import { parseDate } from "../dateText.js";
 import { formatTabSeparated, parseTabSeparated } from "../delimitedText.js";
 import type { FillDirection } from "../fillRange.js";
 import { findChangedRange } from "../findChangedRange.js";
-import { changeDecimals } from "../numberFormat.js";
+import { joinCells } from "../mergeCells.js";
+import {
+  clearHidden,
+  expandRange,
+  findMerge,
+  isOverlapping,
+  type MergedRanges,
+  removeMerges,
+  repeatMerges,
+  replaceMerges,
+  shiftMerges,
+} from "../mergedRanges.js";
+import { changeDecimals, formatPlain } from "../numberFormat.js";
 import type { SortDirection } from "../sortRows.js";
 import type { StructureEdit } from "../structureEdit.js";
 import { clearRange, countColumns, findUsedRange, getCell, type Grid, readRange, type Table, writeBlock } from "../Table.js";
 import {
   activateSheet,
   addSheet,
+  addSheets,
   checkSheetName,
   deleteSheet,
   duplicateSheet,
@@ -21,6 +35,7 @@ import {
   moveSheet,
   renameSheet,
   type Sheet,
+  type SheetContent,
   updateSheet,
   type Workbook,
 } from "../Workbook.js";
@@ -47,8 +62,20 @@ export type StructureListener = (sheetId: string, edit: StructureEdit) => void;
 /** Style properties that are on or off. */
 export type StyleToggle = "bold" | "italic" | "underline" | "strikethrough" | "isWrapped";
 
+/** How a selection is merged: into one cell with the text in its center or as it was, or one cell for each row. */
+export type MergeKind = "center" | "all" | "rows";
+
+type SheetChanges = Partial<Cells & Pick<Sheet, "merges">>;
+
+interface ClipboardCells {
+  readonly text: string;
+  readonly cells: Cells;
+  /** Merged ranges counted from the first cell copied. */
+  readonly merges: MergedRanges;
+}
+
 interface ShowOptions {
-  readonly notice?: TableNotice;
+  readonly notice?: TableNotice | null;
   readonly selection?: Selection;
 }
 
@@ -65,7 +92,7 @@ export class TableSession {
   private snapshot: TableSnapshot;
   private past: readonly Workbook[] = [];
   private future: readonly Workbook[] = [];
-  private copied: { readonly text: string; readonly cells: Cells } | null = null;
+  private copied: ClipboardCells | null = null;
   private painted: Grid<CellStyle> | null = null;
   private readonly selections = new Map<string, Selection>();
   private readonly listeners = new Set<() => void>();
@@ -132,13 +159,13 @@ export class TableSession {
 
   /** Move from the active cell, or extend the selection, by a number of cells. */
   public moveBy(rows: number, columns: number, isExtending = false): void {
-    const { row, column } = this.getOrigin(isExtending);
+    const { row, column } = this.getStart({ rows: Math.sign(rows), columns: Math.sign(columns) }, isExtending);
     this.goTo({ row: row + rows, column: column + columns }, isExtending);
   }
 
   /** Move as Ctrl and an arrow key do, see {@link findJump}. */
   public jump(step: CellStep, isExtending = false): void {
-    this.goTo(findJump(this.getActiveSheet().table, this.getOrigin(isExtending), step), isExtending);
+    this.goTo(findJump(this.getActiveSheet().table, this.getStart(step, isExtending), step), isExtending);
   }
 
   /** Select every cell in use. */
@@ -172,14 +199,19 @@ export class TableSession {
 
   /** Write the text being entered, if any, into the active cell. Every command but formatting does so first. */
   public commitDraft(): void {
-    const { draft, selection } = this.snapshot;
+    const { draft } = this.snapshot;
     if (draft === null) {
       return;
     }
+    const isUnchanged = draft.text === this.getActiveText();
     this.update({ draft: null });
-    const { row, column } = selection.anchor;
+    if (isUnchanged) {
+      return;
+    }
+    const { row, column } = this.getActiveCell();
     const { table, styles } = this.getActiveSheet();
-    const value = parseCellText(draft.text);
+    const isDated = getCell(styles, row, column)?.numberFormat?.kind === "date";
+    const value = (isDated ? parseDate(draft.text) : null) ?? parseCellText(draft.text);
     if (value !== getCell(table, row, column)) {
       const changed: Cells = { table: writeBlock(table, row, column, [[value]]), styles };
       const hasLines = typeof value === "string" && value.includes("\n");
@@ -226,7 +258,8 @@ export class TableSession {
     this.commitDraft();
     const range = this.getValueRange();
     const text = this.holdCells(range);
-    this.changeCells(clearCells(this.getActiveSheet(), range));
+    const sheet = this.getActiveSheet();
+    this.changeCells({ ...clearCells(sheet, range), merges: removeMerges(sheet.merges, range) });
     return text;
   }
 
@@ -234,7 +267,8 @@ export class TableSession {
   public paste(text: string): void {
     this.commitDraft();
     const isOwn = this.copied !== null && normalizeLines(this.copied.text) === normalizeLines(text);
-    const block = (isOwn ? this.copied?.cells : undefined) ?? { table: alignRows(parseTabSeparated(text)), styles: null };
+    const own = isOwn ? this.copied : null;
+    const block = own?.cells ?? { table: alignRows(parseTabSeparated(text)), styles: null };
     if (block.table.length === 0) {
       return;
     }
@@ -249,15 +283,14 @@ export class TableSession {
     const { top, left } = range;
     const sheet = this.getActiveSheet();
     const table = spread(block.table);
-    this.changeCells(
+    const target: CellRange = { top, left, bottom: top + rowCount - 1, right: left + columnCount - 1 };
+    const written =
       block.styles === null
         ? { table: writeBlock(sheet.table, top, left, table) }
-        : writeCells(sheet, top, left, { table, styles: spread(block.styles) }),
-      {
-        notice: { kind: "pasted", rowCount, columnCount },
-        selection: selectCells({ top, left, bottom: top + rowCount - 1, right: left + columnCount - 1 }),
-      },
-    );
+        : writeCells(sheet, top, left, { table, styles: spread(block.styles) });
+    // One value goes into merged cells; several would be hidden by them.
+    const merges = isSingle ? sheet.merges : replaceMerges(sheet.merges, target, shiftMerges(own?.merges ?? [], top, left));
+    this.changeCells({ ...written, merges }, { notice: { kind: "pasted", rowCount, columnCount }, selection: selectCells(target) });
   }
 
   // Cells
@@ -284,12 +317,17 @@ export class TableSession {
 
   /** Draw lines of the selection, or remove them with a null border, see {@link borderCells}. */
   public drawBorders(placement: BorderPlacement, border: CellBorder | null): void {
-    this.changeStyles((cells, range) => borderCells(cells, range, placement, border));
+    const { merges } = this.getActiveSheet();
+    this.changeStyles((cells, range) =>
+      merges
+        .filter((merge) => isOverlapping(merge, range))
+        .reduce<Cells>((drawn, merge) => borderCells(drawn, merge, "inside", null), borderCells(cells, range, placement, border)),
+    );
   }
 
   /** Show one decimal more or less in the selected cells. */
   public changeDecimals(step: 1 | -1): void {
-    const { row, column } = this.snapshot.selection.anchor;
+    const { row, column } = this.getActiveCell();
     const value = getCell(this.getActiveSheet().table, row, column);
     this.format({ numberFormat: changeDecimals(this.getActiveStyle().numberFormat, value, step) });
   }
@@ -332,10 +370,10 @@ export class TableSession {
   /** Go to the next or the previous cell holding what is looked for, from the active cell and around the ends. */
   public findNext(query: SearchQuery, step: 1 | -1 = 1): void {
     this.commitDraft();
-    const { anchor } = this.snapshot.selection;
-    const found = searchTable(this.getActiveSheet().table, query);
+    const active = this.getActiveCell();
+    const found = searchTable(toPlainTable(this.getActiveSheet()), query);
     const ordered = step === 1 ? found : found.toReversed();
-    const isBeyond = ({ row, column }: CellPosition): boolean => step * (row - anchor.row || column - anchor.column) > 0;
+    const isBeyond = ({ row, column }: CellPosition): boolean => step * (row - active.row || column - active.column) > 0;
     const next = ordered.find(isBeyond) ?? ordered[0];
     if (next === undefined) {
       this.notify({ kind: "notFound" });
@@ -347,7 +385,7 @@ export class TableSession {
   /** Replace in the active cell if it holds what is looked for, and go to the next one. */
   public replaceNext(query: SearchQuery, replacement: string): void {
     this.commitDraft();
-    const { row, column } = this.snapshot.selection.anchor;
+    const { row, column } = this.getActiveCell();
     const { table } = this.getActiveSheet();
     const value = getCell(table, row, column);
     const replaced = replaceInValue(value, query, replacement);
@@ -384,10 +422,13 @@ export class TableSession {
       return;
     }
     const filled = direction === "down" ? { ...source, bottom: source.bottom + count } : { ...source, right: source.right + count };
-    this.changeCells(fillCells(this.getActiveSheet(), source, direction, count), {
-      notice: { kind: "filled" },
-      selection: selectCells(filled),
-    });
+    const sheet = this.getActiveSheet();
+    const added = direction === "down" ? { ...filled, top: source.bottom + 1 } : { ...filled, left: source.right + 1 };
+    const merges = replaceMerges(sheet.merges, added, repeatMerges(sheet.merges, source, direction, count));
+    this.changeCells(
+      { ...fillCells(sheet, source, direction, count), merges },
+      { notice: { kind: "filled" }, selection: selectCells(filled) },
+    );
   }
 
   /** Continue the selection down as far as the column beside it is filled. */
@@ -428,18 +469,70 @@ export class TableSession {
     this.commitDraft();
     const { selection } = this.snapshot;
     const sheet = this.getActiveSheet();
-    const { column } = selection.anchor;
+    const { column } = this.getActiveCell();
     const selected = this.getValueRange();
     const isAll = selected.top === selected.bottom || selection.span === "columns";
     const range = isAll ? skipHeader(sheet.table, this.getUsedRange()) : selected;
+    if (sheet.merges.some((merge) => isOverlapping(merge, range))) {
+      this.notify({ kind: "mergedRefused" });
+      return;
+    }
     this.changeCells(sortCells(sheet, range, column, direction), { notice: { kind: "sorted", range, column, direction } });
   }
 
   /** Swap the rows and columns of the selection. */
   public transpose(): void {
     this.commitDraft();
-    const { cells, range } = transposeCells(this.getActiveSheet(), this.getValueRange());
-    this.changeCells(cells, { notice: { kind: "transposed" }, selection: selectCells(range) });
+    const sheet = this.getActiveSheet();
+    const source = this.getValueRange();
+    const { cells, range } = transposeCells(sheet, source);
+    const turned = sheet.merges
+      .filter((merge) => isOverlapping(merge, source))
+      .map(({ top, left, bottom, right }) => ({
+        top: source.top + left - source.left,
+        left: source.left + top - source.top,
+        bottom: source.top + right - source.left,
+        right: source.left + bottom - source.top,
+      }));
+    const merges = replaceMerges(removeMerges(sheet.merges, source), range, turned);
+    this.changeCells({ ...cells, merges }, { notice: { kind: "transposed" }, selection: selectCells(range) });
+  }
+
+  /** Show the selection as one cell, or as one for each row. Its first value remains. */
+  public mergeCells(kind: MergeKind): void {
+    this.commitDraft();
+    const sheet = this.getActiveSheet();
+    const range = this.getValueRange();
+    const { top, left, bottom, right } = range;
+    const isByRow = kind === "rows";
+    if (left === right && (isByRow || top === bottom)) {
+      return;
+    }
+    const added = isByRow
+      ? Array.from({ length: bottom - top + 1 }, (_row, row) => ({ ...range, top: top + row, bottom: top + row }))
+      : [range];
+    const change = kind === "center" ? { horizontalAlignment: "center" as const } : {};
+    const joined = added.reduce<Cells>((cells, merge) => joinCells(cells, merge, change), sheet);
+    const countValues = ({ table }: Cells): number =>
+      readRange(table, range)
+        .flat()
+        .filter((value) => value !== null).length;
+    const droppedCount = countValues(sheet) - countValues(joined);
+    this.changeCells(
+      { table: joined.table, styles: joined.styles, merges: replaceMerges(sheet.merges, range, added) },
+      { notice: droppedCount > 0 ? { kind: "merged", droppedCount } : null, selection: this.snapshot.selection },
+    );
+  }
+
+  /** Split the merged cells of the selection. */
+  public unmergeCells(): void {
+    this.commitDraft();
+    const { selection } = this.snapshot;
+    const range = this.getValueRange();
+    this.changeCells(
+      { merges: removeMerges(this.getActiveSheet().merges, range) },
+      { selection: selection.span === "cells" ? selectCells(range) : selection },
+    );
   }
 
   /** Insert as many rows or columns as are selected before them, or delete them. */
@@ -504,6 +597,14 @@ export class TableSession {
     this.record(addSheet(this.snapshot.workbook, sheetName, table), { notice: { kind: "fileOpened", name, rowCount: table.length } });
   }
 
+  /** Put the sheets of a file beside the active one. */
+  public openSheets(name: string, sheets: readonly SheetContent[], formulaCount = 0): void {
+    this.commitDraft();
+    this.record(addSheets(this.snapshot.workbook, sheets), {
+      notice: { kind: "workbookOpened", name, sheetCount: sheets.length, formulaCount },
+    });
+  }
+
   public duplicateSheet(id: string): void {
     this.commitDraft();
     this.record(duplicateSheet(this.snapshot.workbook, id));
@@ -545,21 +646,43 @@ export class TableSession {
     return getSheet(this.snapshot.workbook, this.snapshot.workbook.activeId);
   }
 
+  /** Cell that is edited by typing: that of the anchor, or the first one of the merged cells there. */
+  public getActiveCell(): CellPosition {
+    const { row, column } = this.snapshot.selection.anchor;
+    const merge = findMerge(this.getActiveSheet().merges, row, column);
+    return merge === null ? { row, column } : { row: merge.top, column: merge.left };
+  }
+
   /** Style of the active cell. */
   public getActiveStyle(): CellStyle {
-    const { row, column } = this.snapshot.selection.anchor;
+    const { row, column } = this.getActiveCell();
     return getCellStyle(this.getActiveSheet(), row, column);
   }
 
-  /** Text of the active cell. */
+  /** Text of the active cell to be edited. */
   public getActiveText(): string {
-    const { row, column } = this.snapshot.selection.anchor;
-    return formatCell(getCell(this.getActiveSheet().table, row, column));
+    const { row, column } = this.getActiveCell();
+    return formatPlain(getCell(this.getActiveSheet().table, row, column), this.getActiveStyle().numberFormat);
   }
 
   /** Selected cells, with whole rows and columns cut to the cells in use. */
   public getValueRange(): CellRange {
-    return resolveUsedSelection(this.getActiveSheet(), this.snapshot.selection);
+    const sheet = this.getActiveSheet();
+    return this.avoidCuts(resolveUsedSelection(sheet, this.snapshot.selection));
+  }
+
+  /** Selected cells; whole rows and columns reach the end of the grid. */
+  public getSelectedRange(): CellRange {
+    const { selection } = this.snapshot;
+    return this.avoidCuts(resolveSelection(selection, measureGrid(this.getActiveSheet(), selection)));
+  }
+
+  /** Address of the selected cells; merged cells have that of their first one. */
+  public getAddress(): string {
+    const range = this.getValueRange();
+    const merge = findMerge(this.getActiveSheet().merges, range.top, range.left);
+    const isOne = merge !== null && merge.bottom === range.bottom && merge.right === range.right;
+    return formatRange(isOne ? { ...range, bottom: range.top, right: range.left } : range);
   }
 
   /** Cells from the first one to the last ones in use. */
@@ -567,15 +690,31 @@ export class TableSession {
     return findUsedRange(this.getActiveSheet().table) ?? { top: 0, left: 0, bottom: 0, right: 0 };
   }
 
-  private getOrigin(isExtending: boolean): CellPosition {
+  /** Cell a move starts from: the last one in its direction when cells are merged. */
+  private getStart({ rows, columns }: { readonly rows: number; readonly columns: number }, isExtending: boolean): CellPosition {
     const { anchor, focus } = this.snapshot.selection;
-    return isExtending ? focus : anchor;
+    const { row, column } = isExtending ? focus : anchor;
+    const merge = findMerge(this.getActiveSheet().merges, row, column);
+    if (merge === null) {
+      return { row, column };
+    }
+    return {
+      row: rows === 0 ? row : rows > 0 ? merge.bottom : merge.top,
+      column: columns === 0 ? column : columns > 0 ? merge.right : merge.left,
+    };
+  }
+
+  /** Range grown to hold merged cells as a whole. Whole rows and columns stay as they were selected. */
+  private avoidCuts(range: CellRange): CellRange {
+    return this.snapshot.selection.span === "cells" ? expandRange(this.getActiveSheet().merges, range) : range;
   }
 
   private holdCells(range: CellRange): string {
-    const cells = readCells(this.getActiveSheet(), range);
-    const text = formatTabSeparated(cells.table);
-    this.copied = { text, cells };
+    const sheet = this.getActiveSheet();
+    const cells = readCells(sheet, range);
+    const text = formatTabSeparated(toPlainTable(cells));
+    const merges = sheet.merges.filter((merge) => isOverlapping(merge, range));
+    this.copied = { text, cells, merges: shiftMerges(merges, -range.top, -range.left) };
     return text;
   }
 
@@ -590,15 +729,16 @@ export class TableSession {
 
   private changeStyles(change: (cells: Cells, range: CellRange) => Cells): void {
     const sheet = this.getActiveSheet();
-    const changed = change(sheet, resolveSelection(this.snapshot.selection, measureGrid(sheet, this.snapshot.selection)));
+    const changed = change(sheet, this.getSelectedRange());
     if (findChangedRange(sheet, changed) !== null) {
       this.changeCells(changed);
     }
   }
 
-  private changeCells(changes: Partial<Cells>, options: ShowOptions = {}): void {
+  private changeCells(changes: SheetChanges, options: ShowOptions = {}): void {
     const { workbook } = this.snapshot;
-    this.record(updateSheet(workbook, workbook.activeId, { ...changes }), options);
+    const { table, merges } = { ...this.getActiveSheet(), ...changes };
+    this.record(updateSheet(workbook, workbook.activeId, { ...changes, table: clearHidden(table, merges) }), options);
   }
 
   private record(workbook: Workbook, options: ShowOptions = {}): void {

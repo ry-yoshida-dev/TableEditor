@@ -15,7 +15,7 @@ export const englishLabels: EditorLabels = {
   formatTools: "Format",
   undo: "Undo",
   redo: "Redo",
-  openFile: "Open a CSV or TSV file (or drop one)",
+  openFile: "Open an Excel, CSV or TSV file (or drop one)",
   insertRow: "Insert rows",
   insertColumn: "Insert columns",
   deleteRow: "Delete rows",
@@ -47,6 +47,9 @@ export const englishLabels: EditorLabels = {
   alignments: { left: "Align left", center: "Center", right: "Align right" },
   verticalAlignments: { top: "Align top", middle: "Align middle", bottom: "Align bottom" },
   isWrapped: "Wrap text",
+  merge: "Merge cells",
+  merges: { center: "Merge and center", all: "Merge", rows: "Merge each row" },
+  unmerge: "Split the cells",
   paintFormat: "Copy formatting to the cells selected next",
   borders: "Borders",
   borderPlacements: {
@@ -63,7 +66,15 @@ export const englishLabels: EditorLabels = {
   borderLines: { thin: "Thin", medium: "Medium", thick: "Thick", dashed: "Dashed", dotted: "Dotted", double: "Double" },
   borderColor: "Line color",
   numberFormat: "Number format",
-  numberFormats: { general: "General", number: "Number", currency: "Currency", percent: "Percent", scientific: "Scientific" },
+  numberFormats: {
+    general: "General",
+    number: "Number",
+    currency: "Currency",
+    percent: "Percent",
+    scientific: "Scientific",
+    date: "Date",
+    time: "Time",
+  },
   moreDecimals: "More decimals",
   fewerDecimals: "Fewer decimals",
   rangeField: "Selected cells",
@@ -83,7 +94,10 @@ export const englishLabels: EditorLabels = {
   moveLeft: "Move left",
   moveRight: "Move right",
   deleteSheet: "Delete",
-  saveFile: "Save as CSV",
+  save: "Save a file",
+  saveWorkbook: "Excel workbook (.xlsx), every sheet",
+  saveSheet: "CSV, this sheet",
+  workbookName: "Workbook",
   search: "Find and replace",
   searchText: "Find",
   replacement: "Replace with",
@@ -123,6 +137,14 @@ function describeNotice(notice: TableNotice): string {
       return `Sorted rows ${notice.range.top + 1}–${notice.range.bottom + 1} by column ${formatColumn(notice.column)}, ${notice.direction}`;
     case "replaced":
       return `Replaced in ${notice.cellCount} cell${notice.cellCount === 1 ? "" : "s"}`;
+    case "merged":
+      return `Merged, dropping ${notice.droppedCount} value${notice.droppedCount === 1 ? "" : "s"} (Ctrl+Z to undo)`;
+    case "mergedRefused":
+      return "Merged cells cannot be sorted. Split them first";
+    case "workbookOpened":
+      return `Opened ${notice.sheetCount} sheet${notice.sheetCount === 1 ? "" : "s"} of ${notice.name}${notice.formulaCount === 0 ? "" : `. ${notice.formulaCount} formulas became their results`}`;
+    case "fileRefused":
+      return `${notice.name} could not be opened. Files with a password and .xls files cannot be read`;
     case "notFound":
       return "Nothing found";
     case "sheetDeleted":

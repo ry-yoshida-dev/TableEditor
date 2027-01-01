@@ -6,6 +6,7 @@ export {
   fillCells,
   readCells,
   sortCells,
+  toPlainTable,
   type TransposedCells,
   transposeCells,
   writeCells,
@@ -20,8 +21,12 @@ export {
   formatCells,
   getCellStyle,
   type HorizontalAlignment,
+  isSameStyle,
   type VerticalAlignment,
 } from "./CellStyle.js";
+export { formatDate, formatEditableDate, parseDate } from "./dateText.js";
+export { joinCells } from "./mergeCells.js";
+export { clearHidden, expandRange, findMerge, isOverlapping, type MergedRanges } from "./mergedRanges.js";
 export { formatCell, parseCellText } from "./cellText.js";
 export { decodeTableFile, formatCommaSeparated, formatTabSeparated, parseTableFile, parseTabSeparated } from "./delimitedText.js";
 export { type FillDirection, fillRange, repeatRange } from "./fillRange.js";
@@ -32,6 +37,7 @@ export { type TransposedGrid, transposeRange } from "./transposeRange.js";
 export {
   activateSheet,
   addSheet,
+  addSheets,
   checkSheetName,
   createWorkbook,
   deleteSheet,
@@ -42,13 +48,14 @@ export {
   moveSheet,
   renameSheet,
   type Sheet,
+  type SheetContent,
   type SheetNameProblem,
   SheetNotFoundError,
   updateSheet,
   type Workbook,
 } from "./Workbook.js";
 export { findChangedRange } from "./findChangedRange.js";
-export { changeDecimals, countDecimals, formatValue, MAXIMUM_DECIMALS, type NumberFormat } from "./numberFormat.js";
+export { changeDecimals, countDecimals, formatPlain, formatValue, MAXIMUM_DECIMALS, type NumberFormat } from "./numberFormat.js";
 export { type SearchQuery, searchTable } from "./session/searchTable.js";
 export { type RangeSummary, summarizeRange } from "./summarizeRange.js";
 export { type CellStep, findJump } from "./session/findJump.js";
@@ -64,5 +71,5 @@ export {
   type SelectionSpan,
 } from "./session/Selection.js";
 export type { TableNotice } from "./session/TableNotice.js";
-export { type StructureListener, type StyleToggle, TableSession } from "./session/TableSession.js";
+export { type StructureListener, type MergeKind, type StyleToggle, TableSession } from "./session/TableSession.js";
 export type { CellDraft, TableSnapshot } from "./session/TableSnapshot.js";

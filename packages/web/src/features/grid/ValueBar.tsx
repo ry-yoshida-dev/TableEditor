@@ -1,4 +1,4 @@
-import { formatRange, parseRange } from "@table-editor/core";
+import { parseRange } from "@table-editor/core";
 import { type ReactElement, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -25,7 +25,7 @@ export function ValueBar(): ReactElement {
         aria-label={labels.rangeField}
         title={labels.rangeField}
         autoComplete="off"
-        value={address ?? formatRange(session.getValueRange())}
+        value={address ?? session.getAddress()}
         onFocus={({ currentTarget }) => currentTarget.select()}
         onBlur={() => setAddress(null)}
         onChange={({ currentTarget }) => setAddress(currentTarget.value)}

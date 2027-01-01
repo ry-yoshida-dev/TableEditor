@@ -13,9 +13,12 @@ Sources of `@table-editor/core`; [index.ts](index.ts) is the public API.
 | [Cells.ts](Cells.ts) | Operations moving values together with their styles |
 | [CellStyle.ts](CellStyle.ts) | How a cell looks, and changing it |
 | [cellText.ts](cellText.ts) | Text of a value, and the value of entered text |
+| [dateText.ts](dateText.ts) | Dates and times as the numbers spreadsheets use |
 | [delimitedText.ts](delimitedText.ts) | CSV and TSV files, and the text on the clipboard |
 | [fillRange.ts](fillRange.ts) | Continuing values as the fill handle does |
 | [findChangedRange.ts](findChangedRange.ts) | Where two states of cells differ |
+| [mergeCells.ts](mergeCells.ts) | Making cells ready to be shown as one |
+| [mergedRanges.ts](mergedRanges.ts) | Which cells are shown as one |
 | [numberFormat.ts](numberFormat.ts) | How numbers are written |
 | [session](session/README.md) | Editing a workbook with a selection and undo |
 | [sortRows.ts](sortRows.ts) | Sorting |

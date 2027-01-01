@@ -1,4 +1,4 @@
-import type { BorderLine, BorderPlacement, HorizontalAlignment, TableNotice, VerticalAlignment } from "@table-editor/core";
+import type { BorderLine, BorderPlacement, HorizontalAlignment, MergeKind, TableNotice, VerticalAlignment } from "@table-editor/core";
 
 import type { FontGroup } from "@/domain/FontChoice.js";
 import type { NumberFormatKind } from "@/domain/numberFormatChoices.js";
@@ -41,6 +41,9 @@ export interface EditorLabels {
   readonly alignments: Readonly<Record<HorizontalAlignment, string>>;
   readonly verticalAlignments: Readonly<Record<VerticalAlignment, string>>;
   readonly isWrapped: string;
+  readonly merge: string;
+  readonly merges: Readonly<Record<MergeKind, string>>;
+  readonly unmerge: string;
   readonly paintFormat: string;
   readonly borders: string;
   readonly borderPlacements: Readonly<Record<BorderPlacement, string>>;
@@ -70,7 +73,11 @@ export interface EditorLabels {
   readonly moveLeft: string;
   readonly moveRight: string;
   readonly deleteSheet: string;
-  readonly saveFile: string;
+  readonly save: string;
+  readonly saveWorkbook: string;
+  readonly saveSheet: string;
+  /** Name of a saved workbook, without the ending. */
+  readonly workbookName: string;
   readonly search: string;
   readonly searchText: string;
   readonly replacement: string;

@@ -1,4 +1,4 @@
-import { type CellPosition, type CellRange, isInRange, measureGrid, resolveSelection } from "@table-editor/core";
+import { type CellPosition, type CellRange, findMerge, isInRange, measureGrid } from "@table-editor/core";
 import { type MouseEvent, type PointerEvent, type ReactElement, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -57,8 +57,14 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
     [sheet.columnWidths, widthPreview],
   );
   const size = useMemo(() => measureGrid(sheet, selection), [sheet, selection]);
-  const selected = resolveSelection(selection, size);
-  const { anchor } = selection;
+  const selected = session.getSelectedRange();
+  const active = session.getActiveCell();
+  const activeRange = findMerge(sheet.merges, active.row, active.column) ?? {
+    top: active.row,
+    left: active.column,
+    bottom: active.row,
+    right: active.column,
+  };
   const rowView: AxisView = {
     metrics: rows,
     count: size.rowCount,
@@ -164,7 +170,7 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
     rows,
     columns,
     selected,
-    anchor,
+    active: activeRange,
     filled: fillPreview === null ? null : findFilledRange(selected, fillPreview),
     handleLabel: labels.fillHandle,
   };
@@ -226,10 +232,10 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
           )}
           <CellInput
             inputRef={inputRef}
-            left={columns.startOf(anchor.column) + offsetOf(columnView, anchor.column)}
-            top={rows.startOf(anchor.row) + offsetOf(rowView, anchor.row)}
-            width={columns.sizeOf(anchor.column)}
-            height={rows.sizeOf(anchor.row)}
+            left={columns.startOf(active.column) + offsetOf(columnView, active.column)}
+            top={rows.startOf(active.row) + offsetOf(rowView, active.row)}
+            width={columns.startOf(activeRange.right + 1) - columns.startOf(active.column)}
+            height={rows.startOf(activeRange.bottom + 1) - rows.startOf(active.row)}
             rowsPerPage={Math.max(1, Math.floor(viewport.height / DEFAULT_ROW_HEIGHT) - 1)}
           />
         </div>

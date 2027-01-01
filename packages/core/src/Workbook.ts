@@ -1,9 +1,10 @@
 import { type Cells, editCellsStructure } from "./Cells.js";
+import { type MergedRanges, moveMerges } from "./mergedRanges.js";
 import type { StructureEdit } from "./structureEdit.js";
 import type { Table } from "./Table.js";
 
 /** Layout of a sheet nothing was changed in. */
-const PLAIN_LAYOUT = { styles: [], columnWidths: {}, rowHeights: {}, frozenRowCount: 0, frozenColumnCount: 0 } as const;
+const PLAIN_LAYOUT = { styles: [], columnWidths: {}, rowHeights: {}, frozenRowCount: 0, frozenColumnCount: 0, merges: [] } as const;
 
 /** One named table of a workbook. */
 export interface Sheet extends Cells {
@@ -18,7 +19,11 @@ export interface Sheet extends Cells {
   readonly frozenRowCount: number;
   /** Number of columns at the left that stay in view. */
   readonly frozenColumnCount: number;
+  readonly merges: MergedRanges;
 }
+
+/** Sheet to be added to a workbook, which gives it its id. */
+export type SheetContent = Omit<Sheet, "id">;
 
 /** Sheets in the order of their tabs; there is always at least one. */
 export interface Workbook {
@@ -74,6 +79,7 @@ export function editSheetStructure(workbook: Workbook, id: string, edit: Structu
   const sheet = getSheet(workbook, id);
   return updateSheet(workbook, id, {
     ...editCellsStructure(sheet, edit),
+    merges: moveMerges(sheet.merges, edit),
     ...(edit.axis === "column"
       ? { columnWidths: moveSizes(sheet.columnWidths, edit), frozenColumnCount: moveFrozen(sheet.frozenColumnCount, edit) }
       : { rowHeights: moveSizes(sheet.rowHeights, edit), frozenRowCount: moveFrozen(sheet.frozenRowCount, edit) }),
@@ -83,6 +89,16 @@ export function editSheetStructure(workbook: Workbook, id: string, edit: Structu
 /** Add a sheet right of the active one and show it. A number is added to the name when it is taken. */
 export function addSheet(workbook: Workbook, name: string, table: Table = []): Workbook {
   return insertAfter(workbook, workbook.activeId, { name: findFreeName(workbook, name), table, ...PLAIN_LAYOUT });
+}
+
+/** Add sheets right of the active one and show the first. Numbers are added to names that are taken. */
+export function addSheets(workbook: Workbook, sheets: readonly SheetContent[]): Workbook {
+  const added = sheets.reduce(
+    (current, sheet) => insertAfter(current, current.activeId, { ...sheet, name: findFreeName(current, sheet.name) }),
+    workbook,
+  );
+  const first = added.sheets[workbook.sheets.indexOf(getSheet(workbook, workbook.activeId)) + 1];
+  return first === undefined || sheets.length === 0 ? workbook : activateSheet(added, first.id);
 }
 
 /** Add a copy of a sheet right of it and show it. */
@@ -138,7 +154,7 @@ export function deleteSheet(workbook: Workbook, id: string): Workbook {
   return { sheets, activeId: workbook.activeId === id ? neighbor.id : workbook.activeId };
 }
 
-function insertAfter(workbook: Workbook, id: string, content: Omit<Sheet, "id">): Workbook {
+function insertAfter(workbook: Workbook, id: string, content: SheetContent): Workbook {
   const index = workbook.sheets.indexOf(getSheet(workbook, id)) + 1;
   const taken = new Set(workbook.sheets.map((sheet) => sheet.id));
   let number = workbook.sheets.length + 1;

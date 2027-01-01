@@ -5,7 +5,7 @@ import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
 import { Popup } from "@/components/Popup.js";
 import { anchorTo, type PopupAnchor } from "@/components/PopupAnchor.js";
-import { listNumberFormats } from "@/domain/numberFormatChoices.js";
+import { getNumberFormatKind, listNumberFormats } from "@/domain/numberFormatChoices.js";
 
 export interface NumberFormatButtonProps {
   /** Format of the active cell. */
@@ -14,16 +14,18 @@ export interface NumberFormatButtonProps {
 
 /** Value written in each format when the active cell has no number. */
 const EXAMPLE = 1234.5;
+/** 2026-01-05 9:30. */
+const EXAMPLE_DATE = 46_027.396;
 
 /** Button showing how the active cell writes numbers and opening the list of formats. */
 export function NumberFormatButton({ format }: NumberFormatButtonProps): ReactElement {
-  const { session, snapshot, labels, focusGrid } = useEditor();
+  const { session, labels, focusGrid } = useEditor();
   const [anchor, setAnchor] = useState<PopupAnchor | null>(null);
   const close = useCallback(() => {
     setAnchor(null);
     focusGrid();
   }, [focusGrid]);
-  const { row, column } = snapshot.selection.anchor;
+  const { row, column } = session.getActiveCell();
   const active = getCell(session.getActiveSheet().table, row, column);
   const value = typeof active === "number" ? active : EXAMPLE;
   return (
@@ -37,7 +39,7 @@ export function NumberFormatButton({ format }: NumberFormatButtonProps): ReactEl
         aria-expanded={anchor !== null}
         onClick={({ currentTarget }) => setAnchor(anchor === null ? anchorTo(currentTarget) : null)}
       >
-        <span>{labels.numberFormats[format?.kind ?? "general"]}</span>
+        <span>{labels.numberFormats[getNumberFormatKind(format)]}</span>
         <Icon name="chevronDown" />
       </button>
       {anchor !== null && (
@@ -47,14 +49,14 @@ export function NumberFormatButton({ format }: NumberFormatButtonProps): ReactEl
               key={`${choice.kind}${formatValue(1, choice.format)}`}
               type="button"
               className="te-number-choice"
-              aria-pressed={choice.kind === (format?.kind ?? "general") && symbolOf(choice.format) === symbolOf(format)}
+              aria-pressed={choice.kind === getNumberFormatKind(format) && variantOf(choice.format) === variantOf(format)}
               onClick={() => {
                 session.format({ numberFormat: choice.format });
                 close();
               }}
             >
               {labels.numberFormats[choice.kind]}
-              <span>{formatValue(value, choice.format)}</span>
+              <span>{formatValue(typeof active !== "number" && choice.format?.kind === "date" ? EXAMPLE_DATE : value, choice.format)}</span>
             </button>
           ))}
         </Popup>
@@ -63,6 +65,14 @@ export function NumberFormatButton({ format }: NumberFormatButtonProps): ReactEl
   );
 }
 
-function symbolOf(format: NumberFormat | null): string {
-  return format?.kind === "currency" ? format.symbol : "";
+/** What tells formats of one kind apart. */
+function variantOf(format: NumberFormat | null): string {
+  switch (format?.kind) {
+    case "currency":
+      return format.symbol;
+    case "date":
+      return format.pattern;
+    default:
+      return "";
+  }
 }

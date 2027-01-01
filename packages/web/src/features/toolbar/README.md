@@ -16,5 +16,8 @@ Tools above the grid.
 | [FontSizeField.tsx](FontSizeField.tsx) | Font size of the selected cells |
 | [FormatToolbar.tsx](FormatToolbar.tsx) | The tools changing how cells look |
 | [FreezeButton.tsx](FreezeButton.tsx) | Rows and columns that stay in view |
+| [MenuButton.tsx](MenuButton.tsx) | Button opening a menu |
+| [MergeButton.tsx](MergeButton.tsx) | Showing the selected cells as one |
 | [NumberFormatButton.tsx](NumberFormatButton.tsx) | How the selected cells write numbers |
+| [SaveButton.tsx](SaveButton.tsx) | Formats to save in |
 | [TableToolbar.tsx](TableToolbar.tsx) | The tools changing the table |

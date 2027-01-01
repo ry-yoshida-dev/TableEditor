@@ -33,10 +33,10 @@ export function useRowHeights(sheet: Sheet, hostRef: RefObject<HTMLElement | nul
   }, [sheet, hostRef, fontsVersion]);
 
   return useMemo(() => {
-    const heights = new Map(measureRowHeights(sheet.styles));
+    const heights = new Map(measureRowHeights(sheet.styles, sheet.merges));
     for (const [row, height] of wrapped) {
       heights.set(row, Math.max(heights.get(row) ?? DEFAULT_ROW_HEIGHT, height));
     }
     return new Map([...heights, ...toSizeMap(sheet.rowHeights)]);
-  }, [sheet.styles, sheet.rowHeights, wrapped]);
+  }, [sheet.styles, sheet.merges, sheet.rowHeights, wrapped]);
 }

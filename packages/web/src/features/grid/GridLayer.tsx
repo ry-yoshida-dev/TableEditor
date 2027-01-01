@@ -1,4 +1,4 @@
-import type { CellPosition, CellRange, Sheet } from "@table-editor/core";
+import type { CellRange, Sheet } from "@table-editor/core";
 import type { ReactElement } from "react";
 
 import type { AxisMetrics } from "@/domain/AxisMetrics.js";
@@ -14,15 +14,15 @@ export interface GridLayerProps {
   readonly rows: AxisMetrics;
   readonly columns: AxisMetrics;
   readonly selected: CellRange;
-  readonly anchor: CellPosition;
+  /** The active cell, or the merged cells it is. */
+  readonly active: CellRange;
   /** Cells that letting go of the fill handle would fill. */
   readonly filled: CellRange | null;
   readonly handleLabel: string;
 }
 
 /** Cells of a range with their lines and the selection. */
-export function GridLayer({ sheet, shown, rows, columns, selected, anchor, filled, handleLabel }: GridLayerProps): ReactElement {
-  const active: CellRange = { top: anchor.row, left: anchor.column, bottom: anchor.row, right: anchor.column };
+export function GridLayer({ sheet, shown, rows, columns, selected, active, filled, handleLabel }: GridLayerProps): ReactElement {
   return (
     <>
       <GridCells sheet={sheet} shown={shown} rows={rows} columns={columns} />
