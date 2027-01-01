@@ -24,9 +24,9 @@ same release, with `overrides` so that the dependencies between them resolve to 
 ```json
 {
   "dependencies": {
-    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-core-0.2.0.tgz",
-    "@table-editor/xlsx": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-xlsx-0.2.0.tgz",
-    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-web-0.2.0.tgz"
+    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.3.0/table-editor-core-0.3.0.tgz",
+    "@table-editor/xlsx": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.3.0/table-editor-xlsx-0.3.0.tgz",
+    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.3.0/table-editor-web-0.3.0.tgz"
   },
   "overrides": {
     "@table-editor/core": "$@table-editor/core",

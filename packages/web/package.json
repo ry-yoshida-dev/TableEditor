@@ -1,6 +1,6 @@
 {
   "name": "@table-editor/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "React table editor working like a spreadsheet, for embedding in web applications.",
   "license": "MIT",
   "type": "module",
@@ -27,8 +27,8 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@table-editor/core": "0.2.0",
-    "@table-editor/xlsx": "0.2.0"
+    "@table-editor/core": "0.3.0",
+    "@table-editor/xlsx": "0.3.0"
   },
   "peerDependencies": {
     "react": ">=19",

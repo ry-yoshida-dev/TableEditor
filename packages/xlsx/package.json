@@ -1,6 +1,6 @@
 {
   "name": "@table-editor/xlsx",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reading and writing Excel workbooks (.xlsx) for TableEditor.",
   "license": "MIT",
   "type": "module",
@@ -26,7 +26,7 @@
     "test": "node --import tsx --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@table-editor/core": "0.2.0",
+    "@table-editor/core": "0.3.0",
     "fflate": "^0.8.4"
   }
 }
