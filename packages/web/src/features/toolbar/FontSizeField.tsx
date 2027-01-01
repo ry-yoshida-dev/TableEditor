@@ -1,9 +1,8 @@
-import { type ReactElement, useCallback, useRef, useState } from "react";
+import { Popup, usePopup } from "@style-controls/web";
+import { type ReactElement, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
-import { Popup } from "@/components/Popup.js";
-import { anchorTo, type PopupAnchor } from "@/components/PopupAnchor.js";
 import { DEFAULT_FONT_SIZE } from "@/domain/cellDefaults.js";
 import { parseFontSize } from "@/domain/parseFontSize.js";
 
@@ -19,12 +18,8 @@ export function FontSizeField({ size }: FontSizeFieldProps): ReactElement {
   const { session, labels, focusGrid } = useEditor();
   const fieldRef = useRef<HTMLSpanElement>(null);
   const [entered, setEntered] = useState<string | null>(null);
-  const [anchor, setAnchor] = useState<PopupAnchor | null>(null);
+  const { anchor, toggle, close } = usePopup(focusGrid);
   const shown = size ?? DEFAULT_FONT_SIZE;
-  const close = useCallback(() => {
-    setAnchor(null);
-    focusGrid();
-  }, [focusGrid]);
   const apply = (chosen: number): void => session.format({ fontSize: chosen === DEFAULT_FONT_SIZE ? null : chosen });
   const applyEntered = (text: string): void => {
     const parsed = parseFontSize(text);
@@ -72,7 +67,11 @@ export function FontSizeField({ size }: FontSizeFieldProps): ReactElement {
         title={labels.fontSizes}
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
-        onClick={() => setAnchor(anchor === null && fieldRef.current !== null ? anchorTo(fieldRef.current) : null)}
+        onClick={() => {
+          if (fieldRef.current !== null) {
+            toggle(fieldRef.current);
+          }
+        }}
       >
         <Icon name="chevronDown" />
       </button>

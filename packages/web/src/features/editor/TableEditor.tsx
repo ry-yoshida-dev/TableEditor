@@ -1,3 +1,4 @@
+import { ControlStyles, type PopupAnchor } from "@style-controls/web";
 import type { TableSession } from "@table-editor/core";
 import { type CSSProperties, type DragEvent, type ReactElement, useCallback, useMemo, useRef, useState } from "react";
 
@@ -5,7 +6,6 @@ import { EditorContext, type EditorContextValue } from "@/behaviors/EditorContex
 import { openFile } from "@/behaviors/files.js";
 import { type AddFont, useFonts } from "@/behaviors/useFonts.js";
 import { useTableSnapshot } from "@/behaviors/useTableSnapshot.js";
-import type { PopupAnchor } from "@/components/PopupAnchor.js";
 import type { FontChoice } from "@/domain/FontChoice.js";
 import type { EditorLabels } from "@/domain/labels/EditorLabels.js";
 import { detectLanguage, getLabels, type Language } from "@/domain/labels/Language.js";
@@ -90,6 +90,7 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
 
   return (
     <EditorContext value={editor}>
+      <ControlStyles />
       <EditorStyles />
       <div
         className={className === undefined ? "te-editor" : `te-editor ${className}`}

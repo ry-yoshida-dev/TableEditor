@@ -1,3 +1,4 @@
+import { Toolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
 import type { HorizontalAlignment, StyleToggle, VerticalAlignment } from "@table-editor/core";
 import type { ReactElement } from "react";
 
@@ -5,8 +6,6 @@ import { useEditor } from "@/behaviors/EditorContext.js";
 import type { FontsHandle } from "@/behaviors/useFonts.js";
 import { Icon } from "@/components/Icon.js";
 import type { IconName } from "@/components/iconShapes.js";
-import { Toolbar } from "@/components/Toolbar.js";
-import { ToolButton } from "@/components/ToolButton.js";
 
 import { BorderButton } from "./BorderButton.js";
 import { ColorButton } from "./ColorButton.js";
@@ -57,7 +56,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
       </ToolButton>
       <FontButton fonts={fonts} family={style.fontFamily} />
       <FontSizeField size={style.fontSize} />
-      <span className="te-separator" />
+      <ToolbarSeparator />
       {TOGGLES.map(({ property, shortcut, letter }) => (
         <ToolButton
           key={property}
@@ -69,11 +68,11 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
           <span className={`te-letter te-letter-${property}`}>{letter}</span>
         </ToolButton>
       ))}
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <ColorButton property="color" color={style.color} />
       <ColorButton property="background" color={style.background} />
       <BorderButton />
-      <span className="te-separator" />
+      <ToolbarSeparator />
       {ALIGNMENTS.map(({ alignment, icon }) => (
         <ToolButton
           key={alignment}
@@ -84,7 +83,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
           <Icon name={icon} />
         </ToolButton>
       ))}
-      <span className="te-separator" />
+      <ToolbarSeparator />
       {VERTICAL_ALIGNMENTS.map(({ alignment, icon }) => (
         <ToolButton
           key={alignment}
@@ -99,7 +98,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
         <Icon name="wrap" />
       </ToolButton>
       <MergeButton />
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <NumberFormatButton format={style.numberFormat} />
       <ToolButton label={labels.fewerDecimals} onClick={run(() => session.changeDecimals(-1))}>
         <Icon name="fewerDecimals" />
@@ -107,7 +106,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
       <ToolButton label={labels.moreDecimals} onClick={run(() => session.changeDecimals(1))}>
         <Icon name="moreDecimals" />
       </ToolButton>
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <ToolButton label={labels.clearFormat} onClick={run(() => session.clearFormat())}>
         <Icon name="clearFormat" />
       </ToolButton>

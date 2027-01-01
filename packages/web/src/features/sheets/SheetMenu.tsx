@@ -1,8 +1,8 @@
+import { type PopupAnchor, PopupMenu } from "@style-controls/web";
 import type { ReactElement } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
-import type { PopupAnchor } from "@/components/PopupAnchor.js";
-import { PopupMenu } from "@/components/PopupMenu.js";
+import { Icon } from "@/components/Icon.js";
 
 export interface SheetMenuProps {
   readonly anchor: PopupAnchor;
@@ -25,20 +25,27 @@ export function SheetMenu({ anchor, id, onAdd, onRename, onClose }: SheetMenuPro
       onClose={onClose}
       groups={[
         [
-          { label: labels.newSheet, icon: "plus", hint: "Shift+F11", onSelect: onAdd },
-          { label: labels.renameSheet, icon: "rename", onSelect: onRename },
-          { label: labels.duplicateSheet, icon: "copy", onSelect: () => session.duplicateSheet(id) },
+          { label: labels.newSheet, icon: <Icon name="plus" />, hint: "Shift+F11", onSelect: onAdd },
+          { label: labels.renameSheet, icon: <Icon name="rename" />, onSelect: onRename },
+          { label: labels.duplicateSheet, icon: <Icon name="copy" />, onSelect: () => session.duplicateSheet(id) },
         ],
         [
-          { label: labels.moveLeft, icon: "left", isDisabled: index === 0, onSelect: () => session.moveSheet(id, index - 1) },
+          { label: labels.moveLeft, icon: <Icon name="left" />, isDisabled: index === 0, onSelect: () => session.moveSheet(id, index - 1) },
           {
             label: labels.moveRight,
-            icon: "right",
+            icon: <Icon name="right" />,
             isDisabled: index === sheets.length - 1,
             onSelect: () => session.moveSheet(id, index + 1),
           },
         ],
-        [{ label: labels.deleteSheet, icon: "trash", isDisabled: sheets.length === 1, onSelect: () => session.deleteSheet(id) }],
+        [
+          {
+            label: labels.deleteSheet,
+            icon: <Icon name="trash" />,
+            isDisabled: sheets.length === 1,
+            onSelect: () => session.deleteSheet(id),
+          },
+        ],
       ]}
     />
   );

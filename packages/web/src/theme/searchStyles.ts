@@ -17,7 +17,7 @@ export const searchStyles = `
 }
 .te-search-row { display: flex; align-items: center; gap: 4px; }
 .te-search-row > input { flex: 1; height: 30px; padding: 0 9px; border: 1px solid var(--te-control-line); border-radius: 5px; }
-.te-search-row > button:not(.te-tool) {
+.te-search-row > button:not(.sc-tool) {
   display: flex;
   flex: none;
   align-items: center;
@@ -28,7 +28,7 @@ export const searchStyles = `
   border-radius: 5px;
   background: none;
 }
-.te-search-row > button:not(.te-tool):hover:not(:disabled) { background: var(--te-hover); }
+.te-search-row > button:not(.sc-tool):hover:not(:disabled) { background: var(--te-hover); }
 .te-search-row label { display: flex; align-items: center; gap: 5px; margin: 0 10px 0 3px; }
 .te-search-count { flex: none; width: 82px; color: var(--te-text-muted); font-size: 12px; text-align: center; white-space: nowrap; }
 `;

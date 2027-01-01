@@ -1,9 +1,9 @@
+import { ToolButton } from "@style-controls/web";
 import { type SearchQuery, searchTable, toPlainTable } from "@table-editor/core";
 import { type KeyboardEvent, type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
-import { ToolButton } from "@/components/ToolButton.js";
 
 export interface SearchPanelProps {
   /** Changes each time the panel is asked for, which puts the keyboard into it. */

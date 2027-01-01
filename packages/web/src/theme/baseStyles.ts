@@ -1,4 +1,4 @@
-/** Theme tokens, which an application may override on the editor, and the layout of the whole. */
+/** Theme tokens, which an application may override on the editor, handed on to the shared controls, and the layout of the whole. */
 export const baseStyles = `
 .te-editor {
   --te-font: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
@@ -15,6 +15,18 @@ export const baseStyles = `
   --te-accent-faint: #e6effb;
   --te-freeze-line: #8b939c;
   --te-danger: #c5302b;
+  --sc-font: var(--te-font);
+  --sc-text: var(--te-text);
+  --sc-text-muted: var(--te-text-muted);
+  --sc-line: var(--te-line);
+  --sc-control-line: var(--te-control-line);
+  --sc-surface: var(--te-surface);
+  --sc-bar: var(--te-bar);
+  --sc-hover: var(--te-hover);
+  --sc-accent: var(--te-accent);
+  --sc-accent-soft: var(--te-accent-soft);
+  --sc-accent-faint: var(--te-accent-faint);
+  --sc-danger: var(--te-danger);
   position: relative;
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
@@ -27,26 +39,11 @@ export const baseStyles = `
   color-scheme: light;
   font: 13px/1.5 var(--te-font);
 }
-.te-editor *, .te-editor *::before, .te-editor *::after { box-sizing: border-box; min-width: 0; }
+:where(.te-editor) *, :where(.te-editor) *::before, :where(.te-editor) *::after { box-sizing: border-box; min-width: 0; }
 .te-editor :is(button, input, textarea) { color: inherit; font: inherit; }
 .te-editor button { cursor: pointer; }
 .te-editor button:disabled { opacity: 0.35; cursor: default; }
 .te-editor :focus-visible { outline: 2px solid var(--te-accent); outline-offset: 1px; }
-.te-icon {
-  flex: none;
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.te-icon-filled { fill: #cfdcec; }
-.te-icon-tint { fill: #a9c8ee; stroke: none; }
-.te-icon-faint { opacity: 0.35; stroke-dasharray: 1 2.500; }
-.te-icon-accent { stroke: var(--te-accent); stroke-width: 2; }
-.te-icon-danger { stroke: var(--te-danger); stroke-width: 2; }
 .te-drop {
   position: absolute;
   inset: 10px;

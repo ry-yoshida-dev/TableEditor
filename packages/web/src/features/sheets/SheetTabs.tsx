@@ -1,11 +1,9 @@
+import { anchorAt, anchorTo, type PopupAnchor, PopupMenu, ToolButton } from "@style-controls/web";
 import type { Sheet } from "@table-editor/core";
 import { type PointerEvent, type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
-import { anchorAt, anchorTo, type PopupAnchor } from "@/components/PopupAnchor.js";
-import { PopupMenu } from "@/components/PopupMenu.js";
-import { ToolButton } from "@/components/ToolButton.js";
 import { findTabPosition } from "@/domain/findTabPosition.js";
 
 import { SheetMenu } from "./SheetMenu.js";

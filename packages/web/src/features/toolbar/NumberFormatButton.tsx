@@ -1,10 +1,8 @@
+import { DropdownButton, Popup, usePopup } from "@style-controls/web";
 import { formatValue, getCell, type NumberFormat } from "@table-editor/core";
-import { type ReactElement, useCallback, useState } from "react";
+import type { ReactElement } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
-import { Icon } from "@/components/Icon.js";
-import { Popup } from "@/components/Popup.js";
-import { anchorTo, type PopupAnchor } from "@/components/PopupAnchor.js";
 import { getNumberFormatKind, listNumberFormats } from "@/domain/numberFormatChoices.js";
 
 export interface NumberFormatButtonProps {
@@ -20,28 +18,15 @@ const EXAMPLE_DATE = 46_027.396;
 /** Button showing how the active cell writes numbers and opening the list of formats. */
 export function NumberFormatButton({ format }: NumberFormatButtonProps): ReactElement {
   const { session, labels, focusGrid } = useEditor();
-  const [anchor, setAnchor] = useState<PopupAnchor | null>(null);
-  const close = useCallback(() => {
-    setAnchor(null);
-    focusGrid();
-  }, [focusGrid]);
+  const { anchor, toggle, close } = usePopup(focusGrid);
   const { row, column } = session.getActiveCell();
   const active = getCell(session.getActiveSheet().table, row, column);
   const value = typeof active === "number" ? active : EXAMPLE;
   return (
     <>
-      <button
-        type="button"
-        className="te-font-button te-number-button"
-        aria-label={labels.numberFormat}
-        title={labels.numberFormat}
-        aria-haspopup="dialog"
-        aria-expanded={anchor !== null}
-        onClick={({ currentTarget }) => setAnchor(anchor === null ? anchorTo(currentTarget) : null)}
-      >
-        <span>{labels.numberFormats[getNumberFormatKind(format)]}</span>
-        <Icon name="chevronDown" />
-      </button>
+      <DropdownButton label={labels.numberFormat} width={104} isOpen={anchor !== null} onToggle={toggle}>
+        {labels.numberFormats[getNumberFormatKind(format)]}
+      </DropdownButton>
       {anchor !== null && (
         <Popup anchor={anchor} label={labels.numberFormat} role="dialog" onClose={close}>
           {listNumberFormats(value).map((choice) => (

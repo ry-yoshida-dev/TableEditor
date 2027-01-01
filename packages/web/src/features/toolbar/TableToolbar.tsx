@@ -1,9 +1,8 @@
+import { Toolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
 import { type ReactElement, useRef } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
-import { Toolbar } from "@/components/Toolbar.js";
-import { ToolButton } from "@/components/ToolButton.js";
 
 import { FreezeButton } from "./FreezeButton.js";
 import { SaveButton } from "./SaveButton.js";
@@ -45,12 +44,12 @@ export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
         }}
       />
       <SaveButton />
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <ToolButton label={labels.search} shortcut="Ctrl+F" onClick={openSearch}>
         <Icon name="search" />
       </ToolButton>
       <FreezeButton />
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <ToolButton label={labels.insertRow} shortcut="Ctrl+Shift++" onClick={run(() => session.editStructure("insert", "row"))}>
         <Icon name="insertRow" />
       </ToolButton>
@@ -63,7 +62,7 @@ export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
       <ToolButton label={labels.deleteColumn} onClick={run(() => session.editStructure("delete", "column"))}>
         <Icon name="deleteColumn" />
       </ToolButton>
-      <span className="te-separator" />
+      <ToolbarSeparator />
       <ToolButton label={labels.sortAscending} onClick={run(() => session.sort("ascending"))}>
         <Icon name="sortAscending" />
       </ToolButton>

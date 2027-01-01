@@ -2,16 +2,11 @@
 
 ## Overview
 
-Reusable controls, which know nothing about tables.
+Icons of the editor. Its other controls come from [StyleControls](https://github.com/ry-yoshida-dev/StyleControls).
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [Icon.tsx](Icon.tsx) | Line icon |
+| [Icon.tsx](Icon.tsx) | Icon by its name |
 | [iconShapes.ts](iconShapes.ts) | Lines of every icon |
-| [Popup.tsx](Popup.tsx) | Floating panel above the page |
-| [PopupAnchor.ts](PopupAnchor.ts) | Place a popup opens at |
-| [PopupMenu.tsx](PopupMenu.tsx) | Menu of commands in a popup |
-| [Toolbar.tsx](Toolbar.tsx) | Row of tools |
-| [ToolButton.tsx](ToolButton.tsx) | Icon button of a toolbar |

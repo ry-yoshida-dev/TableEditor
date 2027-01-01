@@ -1,9 +1,9 @@
+import { anchorAt, type PopupAnchor } from "@style-controls/web";
 import { type CellPosition, type CellRange, findMerge, isInRange, measureGrid } from "@table-editor/core";
 import { type MouseEvent, type PointerEvent, type ReactElement, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { useViewport } from "@/behaviors/useViewport.js";
-import { anchorAt, type PopupAnchor } from "@/components/PopupAnchor.js";
 import { createAxisMetrics } from "@/domain/AxisMetrics.js";
 import {
   type AxisView,
