@@ -26,9 +26,9 @@ same release, with `overrides` so that the dependencies between them, and those 
 ```json
 {
   "dependencies": {
-    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.4.0/table-editor-core-0.4.0.tgz",
-    "@table-editor/xlsx": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.4.0/table-editor-xlsx-0.4.0.tgz",
-    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.4.0/table-editor-web-0.4.0.tgz"
+    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.5.0/table-editor-core-0.5.0.tgz",
+    "@table-editor/xlsx": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.5.0/table-editor-xlsx-0.5.0.tgz",
+    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.5.0/table-editor-web-0.5.0.tgz"
   },
   "overrides": {
     "@color-picker/web": "https://github.com/ry-yoshida-dev/ColorPicker/releases/download/v0.2.0/color-picker-web-0.2.0.tgz",
