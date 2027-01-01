@@ -22,8 +22,8 @@ release under `overrides` so that the dependency of `@table-editor/web` on `@tab
 ```json
 {
   "dependencies": {
-    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.1.1/table-editor-core-0.1.1.tgz",
-    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.1.1/table-editor-web-0.1.1.tgz"
+    "@table-editor/core": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-core-0.2.0.tgz",
+    "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.2.0/table-editor-web-0.2.0.tgz"
   },
   "overrides": {
     "@table-editor/core": "$@table-editor/core"
