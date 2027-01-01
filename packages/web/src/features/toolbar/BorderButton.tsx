@@ -1,6 +1,7 @@
-import { ColorPalette, LinePicker, Popup, ToolButton, usePopup } from "@style-controls/web";
+import { ColorField } from "@color-picker/web";
+import { LinePicker, Popup, ToolButton, usePopup } from "@style-controls/web";
 import type { BorderLine, BorderPlacement, CellBorder } from "@table-editor/core";
-import { type ReactElement, useCallback, useState } from "react";
+import { type ReactElement, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { Icon } from "@/components/Icon.js";
@@ -18,14 +19,12 @@ const PLACEMENTS: readonly { readonly placement: BorderPlacement; readonly icon:
 ];
 
 const LINES: readonly BorderLine[] = ["thin", "medium", "thick", "dashed", "dotted", "double"];
-const DEFAULT_COLOR = "#000000";
 
 /** Button opening the choice of lines around the selected cells. The popup stays open to draw several. */
 export function BorderButton(): ReactElement {
   const { session, labels, focusGrid } = useEditor();
   const { anchor, toggle, close } = usePopup(focusGrid);
-  const [border, setBorder] = useState<CellBorder>({ line: "thin", color: DEFAULT_COLOR });
-  const selectColor = useCallback((color: string | null) => setBorder((current) => ({ ...current, color: color ?? DEFAULT_COLOR })), []);
+  const [border, setBorder] = useState<CellBorder>({ line: "thin", color: "#000000" });
   return (
     <>
       <ToolButton label={labels.borders} isOpen={anchor !== null} onClick={({ currentTarget }) => toggle(currentTarget)}>
@@ -63,12 +62,9 @@ export function BorderButton(): ReactElement {
               onSelect={(line) => setBorder({ ...border, line })}
             />
             <h3>{labels.borderColor}</h3>
-            <ColorPalette
-              color={border.color === DEFAULT_COLOR ? null : border.color}
-              defaultLabel={labels.automaticColor}
-              otherLabel={labels.otherColor}
-              onSelect={selectColor}
-            />
+            <div className="te-border-color">
+              <ColorField label={labels.borderColor} color={border.color} onSelect={(color) => setBorder({ ...border, color })} />
+            </div>
           </div>
         </Popup>
       )}

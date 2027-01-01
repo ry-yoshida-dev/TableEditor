@@ -29,7 +29,8 @@
     "typescript-eslint": "^8.71.1"
   },
   "overrides": {
-    "@style-controls/web": "https://github.com/ry-yoshida-dev/StyleControls/releases/download/v0.1.0/style-controls-web-0.1.0.tgz"
+    "@color-picker/web": "https://github.com/ry-yoshida-dev/ColorPicker/releases/download/v0.2.0/color-picker-web-0.2.0.tgz",
+    "@style-controls/web": "https://github.com/ry-yoshida-dev/StyleControls/releases/download/v0.2.0/style-controls-web-0.2.0.tgz"
   },
   "engines": {
     "npm": ">=11.10.0"

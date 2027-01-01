@@ -11,6 +11,7 @@ export const popupStyles = `
 .te-borders h3 { margin: 8px 6px 2px; color: var(--te-text-muted); font-size: 11px; font-weight: 600; }
 .te-border-placements { display: grid; grid-template-columns: repeat(8, 1fr); }
 .sc-popup .te-border-placements button { justify-content: center; min-width: 0; padding: 0; }
+.te-border-color { padding: 2px 4px 4px; }
 .sc-popup .te-number-choice { min-width: 220px; }
 .te-number-choice span { margin-left: auto; padding-left: 16px; color: var(--te-text-muted); }
 `;

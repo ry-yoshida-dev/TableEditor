@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon.js";
 import type { IconName } from "@/components/iconShapes.js";
 
 import { BorderButton } from "./BorderButton.js";
-import { ColorButton } from "./ColorButton.js";
+import { CellColorTool } from "./CellColorTool.js";
 import { FontButton } from "./FontButton.js";
 import { FontSizeField } from "./FontSizeField.js";
 import { MergeButton } from "./MergeButton.js";
@@ -69,8 +69,8 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
         </ToolButton>
       ))}
       <ToolbarSeparator />
-      <ColorButton property="color" color={style.color} />
-      <ColorButton property="background" color={style.background} />
+      <CellColorTool property="color" />
+      <CellColorTool property="background" />
       <BorderButton />
       <ToolbarSeparator />
       {ALIGNMENTS.map(({ alignment, icon }) => (

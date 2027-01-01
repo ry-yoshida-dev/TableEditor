@@ -34,29 +34,60 @@ test("grows rows with the font, and finds cells below them", async ({ editor }) 
 
 test("sets colors and alignment, and clears them without the value", async ({ editor }) => {
   await editor.select("B2");
-  await editor.button("文字色").click();
-  await editor.button("#d62728").click();
-  await editor.button("背景色").click();
-  await editor.button("#d2e4f0").click();
+  await editor.button("文字色を選択").click();
+  await editor.button("青").click();
+  await expect(editor.input).toBeFocused();
+  await editor.button("背景色を選択").click();
+  await editor.button("青（淡）").click();
   await editor.button("左揃え").click();
   const cell = editor.page.locator(".te-cell", { hasText: /^120$/ });
-  await expect(cell).toHaveCSS("color", "rgb(214, 39, 40)");
+  await expect(cell).toHaveCSS("color", "rgb(31, 119, 180)");
   await expect(cell).toHaveCSS("background-color", "rgb(210, 228, 240)");
   await expect(cell).toHaveCSS("text-align", "left");
   await editor.button("書式をクリア").click();
   await expect(cell).toHaveCSS("text-align", "right");
 });
 
-test("closes a popup with its button, Escape and a press outside", async ({ editor }) => {
-  const popup = editor.page.getByRole("dialog", { name: "背景色" });
-  await editor.button("背景色").click();
+test("gives other cells the color chosen last", async ({ editor }) => {
+  await editor.select("B2");
+  await editor.button("文字色を選択").click();
+  await editor.button("緑").click();
+  await editor.select("B3");
+  await editor.button("文字色：緑").click();
+  await expect(editor.input).toBeFocused();
+  await expect(editor.page.locator(".te-cell", { hasText: /^115$/ })).toHaveCSS("color", "rgb(44, 160, 44)");
+  await editor.button("文字色を選択").click();
+  await editor.button("自動（黒）").click();
+  await expect(editor.page.locator(".te-cell", { hasText: /^115$/ })).toHaveCSS("color", "rgb(25, 25, 25)");
+});
+
+test("draws lines in a color chosen in the popup of the lines", async ({ editor }) => {
+  const popup = editor.page.getByRole("dialog", { name: "罫線" });
+  await editor.select("B2");
+  await editor.button("罫線").click();
+  await editor.button("線の色：黒").click();
+  await editor.press("Escape");
+  await expect(editor.page.getByRole("dialog", { name: "線の色" })).toBeHidden();
   await expect(popup).toBeVisible();
-  await editor.button("背景色").click();
-  await expect(popup).toBeHidden();
-  await editor.button("背景色").click();
+  await editor.button("線の色：黒").click();
+  await editor.button("赤").click();
+  await expect(popup).toBeVisible();
+  await editor.button("下罫線").click();
+  await expect(editor.page.locator(".te-border")).toHaveCount(1);
   await editor.press("Escape");
   await expect(popup).toBeHidden();
-  await editor.button("背景色").click();
+});
+
+test("closes a popup with its button, Escape and a press outside", async ({ editor }) => {
+  const popup = editor.page.getByRole("dialog", { name: "背景色" });
+  await editor.button("背景色を選択").click();
+  await expect(popup).toBeVisible();
+  await editor.button("背景色を選択").click();
+  await expect(popup).toBeHidden();
+  await editor.button("背景色を選択").click();
+  await editor.press("Escape");
+  await expect(popup).toBeHidden();
+  await editor.button("背景色を選択").click();
   const { x, y } = await editor.locate(20, 5);
   await editor.page.mouse.click(x, y);
   await expect(popup).toBeHidden();

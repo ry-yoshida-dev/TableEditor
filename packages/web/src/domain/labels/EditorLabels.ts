@@ -37,7 +37,6 @@ export interface EditorLabels {
   readonly automaticColor: string;
   readonly background: string;
   readonly noBackground: string;
-  readonly otherColor: string;
   readonly alignments: Readonly<Record<HorizontalAlignment, string>>;
   readonly verticalAlignments: Readonly<Record<VerticalAlignment, string>>;
   readonly isWrapped: string;

@@ -9,7 +9,7 @@ Tools above the grid.
 | Component | Responsibility |
 |-----------|----------------|
 | [BorderButton.tsx](BorderButton.tsx) | Lines around the selected cells |
-| [ColorButton.tsx](ColorButton.tsx) | Text or background color of the selected cells |
+| [CellColorTool.tsx](CellColorTool.tsx) | Text or background color of the selected cells |
 | [FontButton.tsx](FontButton.tsx) | Font of the selected cells |
 | [FontList.tsx](FontList.tsx) | Fonts to choose from, with a search and adding a file |
 | [FontSizeField.tsx](FontSizeField.tsx) | Font size of the selected cells |

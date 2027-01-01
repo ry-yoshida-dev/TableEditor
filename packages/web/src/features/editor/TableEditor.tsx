@@ -1,3 +1,4 @@
+import { ColorPickerLanguage, ColorPickerStyles } from "@color-picker/web";
 import { ControlStyles, type PopupAnchor } from "@style-controls/web";
 import type { TableSession } from "@table-editor/core";
 import { type CSSProperties, type DragEvent, type ReactElement, useCallback, useMemo, useRef, useState } from "react";
@@ -58,7 +59,8 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
     setMenuAnchor(null);
     focusGrid();
   }, [focusGrid]);
-  const texts = useMemo(() => ({ ...getLabels(language ?? detectLanguage(navigator.language)), ...labels }), [language, labels]);
+  const shownLanguage = language ?? detectLanguage(navigator.language);
+  const texts = useMemo(() => ({ ...getLabels(shownLanguage), ...labels }), [shownLanguage, labels]);
   const editor: EditorContextValue = useMemo(
     () => ({ session, snapshot, labels: texts, focusGrid, openSearch }),
     [session, snapshot, texts, focusGrid, openSearch],
@@ -91,6 +93,7 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
   return (
     <EditorContext value={editor}>
       <ControlStyles />
+      <ColorPickerStyles />
       <EditorStyles />
       <div
         className={className === undefined ? "te-editor" : `te-editor ${className}`}
@@ -100,7 +103,9 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
         onDrop={handleDrop}
       >
         <TableToolbar onOpenFile={(file) => void open(file)} />
-        <FormatToolbar fonts={fontsHandle} />
+        <ColorPickerLanguage language={shownLanguage}>
+          <FormatToolbar fonts={fontsHandle} />
+        </ColorPickerLanguage>
         <ValueBar />
         <div className="te-main">
           <Grid inputRef={inputRef} onOpenMenu={setMenuAnchor} />

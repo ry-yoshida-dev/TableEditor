@@ -43,7 +43,6 @@ export const englishLabels: EditorLabels = {
   automaticColor: "Automatic (black)",
   background: "Background color",
   noBackground: "No fill",
-  otherColor: "Other color",
   alignments: { left: "Align left", center: "Center", right: "Align right" },
   verticalAlignments: { top: "Align top", middle: "Align middle", bottom: "Align bottom" },
   isWrapped: "Wrap text",

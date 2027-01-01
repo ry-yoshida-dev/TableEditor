@@ -43,7 +43,6 @@ export const japaneseLabels: EditorLabels = {
   automaticColor: "自動（黒）",
   background: "背景色",
   noBackground: "塗りつぶしなし",
-  otherColor: "ほかの色",
   alignments: { left: "左揃え", center: "中央揃え", right: "右揃え" },
   verticalAlignments: { top: "上揃え", middle: "上下中央揃え", bottom: "下揃え" },
   isWrapped: "折り返して全体を表示",

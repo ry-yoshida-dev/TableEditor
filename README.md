@@ -19,7 +19,8 @@ formulas; those of a workbook are read as their last results.
 ## Installation
 
 The npm packages are attached to each GitHub release as tarballs and are not on the npm registry. Pin them to the
-same release, with `overrides` so that the dependencies between them, and the one on
+same release, with `overrides` so that the dependencies between them, and those on
+[ColorPicker](https://github.com/ry-yoshida-dev/ColorPicker) and
 [StyleControls](https://github.com/ry-yoshida-dev/StyleControls), resolve to the releases:
 
 ```json
@@ -30,7 +31,8 @@ same release, with `overrides` so that the dependencies between them, and the on
     "@table-editor/web": "https://github.com/ry-yoshida-dev/TableEditor/releases/download/v0.4.0/table-editor-web-0.4.0.tgz"
   },
   "overrides": {
-    "@style-controls/web": "https://github.com/ry-yoshida-dev/StyleControls/releases/download/v0.1.0/style-controls-web-0.1.0.tgz",
+    "@color-picker/web": "https://github.com/ry-yoshida-dev/ColorPicker/releases/download/v0.2.0/color-picker-web-0.2.0.tgz",
+    "@style-controls/web": "https://github.com/ry-yoshida-dev/StyleControls/releases/download/v0.2.0/style-controls-web-0.2.0.tgz",
     "@table-editor/core": "$@table-editor/core",
     "@table-editor/xlsx": "$@table-editor/xlsx"
   }

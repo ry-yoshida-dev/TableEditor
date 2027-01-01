@@ -5,7 +5,6 @@ export const toolbarStyles = `
 .te-letter-italic { font-family: Georgia, serif; font-style: italic; }
 .te-letter-underline { text-decoration: underline; }
 .te-letter-strikethrough { text-decoration: line-through; }
-.te-letter-color { margin-bottom: 6px; font-family: Georgia, serif; line-height: 1; }
 .te-font-size {
   display: flex;
   height: 30px;
