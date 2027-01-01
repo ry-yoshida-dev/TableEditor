@@ -54,6 +54,7 @@ export const toolbarStyles = `
   border-radius: 5px;
   background: var(--te-surface);
 }
+.te-number-button { width: 104px; }
 .te-font-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .te-font-size {
   display: flex;
@@ -66,8 +67,8 @@ export const toolbarStyles = `
 .te-font-size > input { width: 38px; padding: 0 0 0 8px; border: 0; border-radius: 5px; background: none; }
 .te-font-size > button { display: flex; align-items: center; padding: 0 3px; border: 0; border-radius: 5px; background: none; }
 .te-value-bar { display: flex; border-bottom: 1px solid var(--te-line); }
-.te-value-bar input { padding: 5px 10px; border: 0; background: none; }
-.te-editor .te-value-bar input:focus-visible { outline-offset: -2px; }
+.te-value-bar :is(input, textarea) { padding: 5px 10px; border: 0; background: none; }
+.te-editor .te-value-bar :is(input, textarea):focus-visible { outline-offset: -2px; }
 .te-value-bar .te-address { width: 104px; border-right: 1px solid var(--te-line); }
-.te-value { flex: 1; }
+.te-value { flex: 1; height: 30px; overflow: hidden; resize: none; white-space: pre; }
 `;

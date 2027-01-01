@@ -1,7 +1,8 @@
-import type { CellStep, StyleToggle } from "@table-editor/core";
+import type { CellBorder, CellStep, StyleToggle, TableSession } from "@table-editor/core";
 import type { KeyboardEvent } from "react";
 
 import type { EditorContextValue } from "@/behaviors/EditorContext.js";
+import { insertLineBreak } from "@/behaviors/insertLineBreak.js";
 
 const ARROWS: Readonly<Partial<Record<string, CellStep>>> = {
   ArrowUp: { rows: -1, columns: 0 },
@@ -11,6 +12,17 @@ const ARROWS: Readonly<Partial<Record<string, CellStep>>> = {
 };
 
 const STYLE_KEYS: Readonly<Partial<Record<string, StyleToggle>>> = { b: "bold", i: "italic", u: "underline", "5": "strikethrough" };
+
+const THIN_BORDER: CellBorder = { line: "thin", color: "#000000" };
+
+/** Commands with Ctrl and Shift, by the place of the key, as its sign depends on the layout. */
+const FORMAT_KEYS: Readonly<Partial<Record<string, (session: TableSession) => void>>> = {
+  Digit1: (session) => session.format({ numberFormat: { kind: "number", decimals: 2, isGrouped: true } }),
+  Digit4: (session) => session.format({ numberFormat: { kind: "currency", decimals: 0, symbol: "¥" } }),
+  Digit5: (session) => session.format({ numberFormat: { kind: "percent", decimals: 0 } }),
+  Digit6: (session) => session.drawBorders("outside", THIN_BORDER),
+  Minus: (session) => session.drawBorders("all", null),
+};
 
 /** Carry out what a key does in the grid, leaving the rest to the field holding the focus. */
 export function handleGridKey(event: KeyboardEvent, editor: EditorContextValue, rowsPerPage: number): void {
@@ -34,13 +46,20 @@ function findCommand(event: KeyboardEvent, editor: EditorContextValue, rowsPerPa
   if (style !== undefined) {
     return () => session.toggleStyle(style);
   }
+  if (hasModifier && /^[fh]$/i.test(event.key) && !event.shiftKey) {
+    return editor.openSearch;
+  }
+  const format = hasModifier && event.shiftKey ? FORMAT_KEYS[event.code] : undefined;
+  if (format !== undefined) {
+    return () => format(session);
+  }
   if (snapshot.draft !== null) {
     return findDraftCommand(event, editor);
   }
   return hasModifier ? findModifiedCommand(event, editor) : findPlainCommand(event, editor, rowsPerPage);
 }
 
-function findDraftCommand({ key, shiftKey, altKey }: KeyboardEvent, { session, snapshot }: EditorContextValue): Command | null {
+function findDraftCommand({ key, shiftKey, altKey, target }: KeyboardEvent, { session, snapshot }: EditorContextValue): Command | null {
   const leave =
     (rows: number, columns: number): Command =>
     () => {
@@ -51,7 +70,7 @@ function findDraftCommand({ key, shiftKey, altKey }: KeyboardEvent, { session, s
   const arrow = ARROWS[key];
   switch (key) {
     case "Enter":
-      return altKey ? null : leave(step, 0);
+      return altKey && target instanceof HTMLTextAreaElement ? (): void => insertLineBreak(target, session) : leave(step, 0);
     case "Tab":
       return leave(0, step);
     case "Escape":
@@ -109,6 +128,8 @@ function findPlainCommand(event: KeyboardEvent, { session, snapshot, labels }: E
       return () => session.editActiveCell();
     case "F11":
       return shiftKey ? (): void => session.addSheet(labels.sheetName(snapshot.workbook.sheets.length + 1)) : null;
+    case "Escape":
+      return () => session.cancelPainting();
     case "Delete":
     case "Backspace":
       return () => session.clearValues();

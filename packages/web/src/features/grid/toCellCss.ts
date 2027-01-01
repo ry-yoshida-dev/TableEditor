@@ -1,5 +1,8 @@
-import type { CellStyle } from "@table-editor/core";
+import type { CellStyle, VerticalAlignment } from "@table-editor/core";
 import type { CSSProperties } from "react";
+
+// "safe" shows the start of a text that is too long for its cell.
+const VERTICAL_ALIGNMENTS: Readonly<Record<VerticalAlignment, string>> = { top: "start", middle: "safe center", bottom: "safe end" };
 
 const known = new WeakMap<CellStyle, CSSProperties>();
 
@@ -24,5 +27,7 @@ function createCellCss(style: CellStyle): CSSProperties {
     ...(style.color !== null && { color: style.color }),
     ...(style.background !== null && { backgroundColor: style.background }),
     ...(style.horizontalAlignment !== null && { textAlign: style.horizontalAlignment }),
+    ...(style.verticalAlignment !== null && { alignContent: VERTICAL_ALIGNMENTS[style.verticalAlignment] }),
+    ...(style.isWrapped && { whiteSpace: "pre-wrap", overflowWrap: "anywhere" }),
   };
 }

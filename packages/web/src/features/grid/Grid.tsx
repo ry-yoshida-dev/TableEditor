@@ -1,20 +1,32 @@
-import { type CellPosition, isInRange, measureGrid, resolveSelection } from "@table-editor/core";
+import { type CellPosition, type CellRange, isInRange, measureGrid, resolveSelection } from "@table-editor/core";
 import { type MouseEvent, type PointerEvent, type ReactElement, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
 import { useViewport } from "@/behaviors/useViewport.js";
 import { anchorAt, type PopupAnchor } from "@/components/PopupAnchor.js";
 import { createAxisMetrics } from "@/domain/AxisMetrics.js";
+import {
+  type AxisView,
+  findFrozenSpan,
+  findScrolledSpan,
+  indexAtPoint,
+  type ItemSpan,
+  measureFrozen,
+  offsetOf,
+  scrollToShow,
+} from "@/domain/AxisView.js";
 import { DEFAULT_COLUMN_WIDTH } from "@/domain/cellDefaults.js";
-import { DEFAULT_ROW_HEIGHT, measureRowHeights } from "@/domain/rowHeights.js";
+import { DEFAULT_ROW_HEIGHT } from "@/domain/rowHeights.js";
 
 import { CellInput } from "./CellInput.js";
-import { ColumnHeads, type ColumnWidthPreview } from "./ColumnHeads.js";
+import { ColumnHeads } from "./ColumnHeads.js";
 import { type FillPreview, findFilledRange, planFill } from "./FillPreview.js";
-import { GridCells } from "./GridCells.js";
-import { GridOutline } from "./GridOutline.js";
+import { FrozenPane } from "./FrozenPane.js";
+import { GridLayer, type GridLayerProps } from "./GridLayer.js";
 import { measureColumnWidth } from "./measureColumnWidth.js";
 import { RowHeads } from "./RowHeads.js";
+import { type SizePreview, toSizeMap, withPreview } from "./SizePreview.js";
+import { useRowHeights } from "./useRowHeights.js";
 
 export interface GridProps {
   /** Field that takes what is typed. */
@@ -34,24 +46,43 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
   const revealedRef = useRef<CellPosition | null>(null);
   const scrollsRef = useRef(new Map<string, { readonly left: number; readonly top: number }>());
   const [fillPreview, setFillPreview] = useState<FillPreview | null>(null);
-  const [widthPreview, setWidthPreview] = useState<ColumnWidthPreview | null>(null);
+  const [widthPreview, setWidthPreview] = useState<SizePreview | null>(null);
+  const [heightPreview, setHeightPreview] = useState<SizePreview | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const rowHeights = useRowHeights(sheet, canvasRef);
 
-  const rows = useMemo(() => createAxisMetrics(DEFAULT_ROW_HEIGHT, measureRowHeights(sheet.styles)), [sheet.styles]);
-  const columns = useMemo(() => {
-    const widths = new Map(Object.entries(sheet.columnWidths).map(([column, width]) => [Number(column), width]));
-    if (widthPreview !== null) {
-      widths.set(widthPreview.column, widthPreview.width);
-    }
-    return createAxisMetrics(DEFAULT_COLUMN_WIDTH, widths);
-  }, [sheet.columnWidths, widthPreview]);
+  const rows = useMemo(() => createAxisMetrics(DEFAULT_ROW_HEIGHT, withPreview(rowHeights, heightPreview)), [rowHeights, heightPreview]);
+  const columns = useMemo(
+    () => createAxisMetrics(DEFAULT_COLUMN_WIDTH, withPreview(toSizeMap(sheet.columnWidths), widthPreview)),
+    [sheet.columnWidths, widthPreview],
+  );
   const size = useMemo(() => measureGrid(sheet, selection), [sheet, selection]);
   const selected = resolveSelection(selection, size);
   const { anchor } = selection;
-  const top = rows.indexAt(viewport.top);
-  const left = columns.indexAt(viewport.left);
-  const bottom = Math.min(size.rowCount - 1, rows.indexAt(viewport.top + viewport.height));
-  const right = Math.min(size.columnCount - 1, columns.indexAt(viewport.left + viewport.width));
-  const shown = useMemo(() => ({ top, left, bottom, right }), [top, left, bottom, right]);
+  const rowView: AxisView = {
+    metrics: rows,
+    count: size.rowCount,
+    frozenCount: sheet.frozenRowCount,
+    scroll: viewport.top,
+    size: viewport.height,
+  };
+  const columnView: AxisView = {
+    metrics: columns,
+    count: size.columnCount,
+    frozenCount: sheet.frozenColumnCount,
+    scroll: viewport.left,
+    size: viewport.width,
+  };
+  const shownRows = findScrolledSpan(rowView);
+  const shownColumns = findScrolledSpan(columnView);
+  const frozenRows = findFrozenSpan(rowView);
+  const frozenColumns = findFrozenSpan(columnView);
+  const shown = useShownRange(shownRows, shownColumns);
+  const shownInRows = useShownRange(frozenRows, shownColumns);
+  const shownInColumns = useShownRange(shownRows, frozenColumns);
+  const shownInCorner = useShownRange(frozenRows, frozenColumns);
+  const width = columns.startOf(size.columnCount);
+  const height = rows.startOf(size.rowCount);
 
   // Each sheet comes back where it was scrolled to.
   useLayoutEffect(() => {
@@ -63,19 +94,18 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (body !== null && revealed !== null && revealedRef.current !== revealed) {
-      const cellLeft = columns.startOf(revealed.column);
-      const cellTop = rows.startOf(revealed.row);
-      body.scrollLeft = scrollToShow(body.scrollLeft, body.clientWidth, cellLeft, columns.sizeOf(revealed.column));
-      body.scrollTop = scrollToShow(body.scrollTop, body.clientHeight, cellTop, rows.sizeOf(revealed.row));
+      // The viewport may be older than what was scrolled since.
+      body.scrollLeft = scrollToShow({ ...columnView, scroll: body.scrollLeft, size: body.clientWidth }, revealed.column);
+      body.scrollTop = scrollToShow({ ...rowView, scroll: body.scrollTop, size: body.clientHeight }, revealed.row);
     }
     revealedRef.current = revealed;
-  }, [revealed, rows, columns]);
+  });
 
   const cellAt = (event: PointerEvent): CellPosition => {
     const bounds = event.currentTarget.getBoundingClientRect();
     return {
-      row: Math.min(size.rowCount - 1, rows.indexAt(event.clientY - bounds.top + event.currentTarget.scrollTop)),
-      column: Math.min(size.columnCount - 1, columns.indexAt(event.clientX - bounds.left + event.currentTarget.scrollLeft)),
+      row: indexAtPoint(rowView, event.clientY - bounds.top),
+      column: indexAtPoint(columnView, event.clientX - bounds.left),
     };
   };
   const press = (event: PointerEvent): void => {
@@ -116,6 +146,8 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
   const release = (): void => {
     if (dragRef.current === "fill" && fillPreview !== null) {
       session.fill(fillPreview.direction, fillPreview.count);
+    } else if (dragRef.current === "cells" && snapshot.isPainting) {
+      session.paintStyles();
     }
     dragRef.current = null;
     setFillPreview(null);
@@ -127,8 +159,17 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
     }
   };
 
+  const layer: Omit<GridLayerProps, "shown"> = {
+    sheet,
+    rows,
+    columns,
+    selected,
+    anchor,
+    filled: fillPreview === null ? null : findFilledRange(selected, fillPreview),
+    handleLabel: labels.fillHandle,
+  };
   return (
-    <div className="te-grid" onContextMenu={openMenu}>
+    <div className="te-grid" data-painting={snapshot.isPainting} onContextMenu={openMenu}>
       <button
         type="button"
         className="te-corner"
@@ -141,14 +182,12 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
         }}
       />
       <ColumnHeads
-        shown={shown}
+        view={columnView}
         selected={selected}
-        columns={columns}
-        scrollLeft={viewport.left}
         onPreviewWidth={setWidthPreview}
-        onFitWidth={(column) => session.setColumnWidth(column, measureColumnWidth(sheet, column, readFont(bodyRef.current)))}
+        measureFit={(column) => measureColumnWidth(sheet, column, readFont(bodyRef.current))}
       />
-      <RowHeads shown={shown} selected={selected} rows={rows} scrollTop={viewport.top} />
+      <RowHeads view={rowView} selected={selected} onPreviewHeight={setHeightPreview} />
       <div
         ref={bodyRef}
         className="te-body"
@@ -168,20 +207,27 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
           }
         }}
       >
-        <div className="te-canvas" style={{ width: columns.startOf(size.columnCount), height: rows.startOf(size.rowCount) }}>
-          <GridCells sheet={sheet} shown={shown} rows={rows} columns={columns} />
-          <GridOutline range={selected} rows={rows} columns={columns} kind="selection" handleLabel={labels.fillHandle} />
-          <GridOutline
-            range={{ top: anchor.row, left: anchor.column, bottom: anchor.row, right: anchor.column }}
-            rows={rows}
-            columns={columns}
-            kind="active"
-          />
-          {fillPreview !== null && <GridOutline range={findFilledRange(selected, fillPreview)} rows={rows} columns={columns} kind="fill" />}
+        <div ref={canvasRef} className="te-canvas" style={{ width, height }}>
+          <GridLayer {...layer} shown={shown} />
+          {sheet.frozenRowCount > 0 && (
+            <FrozenPane kind="rows" width={width} height={measureFrozen(rowView)}>
+              <GridLayer {...layer} shown={shownInRows} />
+            </FrozenPane>
+          )}
+          {sheet.frozenColumnCount > 0 && (
+            <FrozenPane kind="columns" width={measureFrozen(columnView)} height={height}>
+              <GridLayer {...layer} shown={shownInColumns} />
+            </FrozenPane>
+          )}
+          {sheet.frozenRowCount > 0 && sheet.frozenColumnCount > 0 && (
+            <FrozenPane kind="corner" width={measureFrozen(columnView)} height={measureFrozen(rowView)}>
+              <GridLayer {...layer} shown={shownInCorner} />
+            </FrozenPane>
+          )}
           <CellInput
             inputRef={inputRef}
-            left={columns.startOf(anchor.column)}
-            top={rows.startOf(anchor.row)}
+            left={columns.startOf(anchor.column) + offsetOf(columnView, anchor.column)}
+            top={rows.startOf(anchor.row) + offsetOf(rowView, anchor.row)}
             width={columns.sizeOf(anchor.column)}
             height={rows.sizeOf(anchor.row)}
             rowsPerPage={Math.max(1, Math.floor(viewport.height / DEFAULT_ROW_HEIGHT) - 1)}
@@ -192,8 +238,9 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
   );
 }
 
-function scrollToShow(scroll: number, viewSize: number, start: number, size: number): number {
-  return start < scroll ? start : Math.max(scroll, Math.min(start, start + size - viewSize));
+/** Range of rows and columns, the same object until one of its ends changes. */
+function useShownRange({ first: top, last: bottom }: ItemSpan, { first: left, last: right }: ItemSpan): CellRange {
+  return useMemo(() => ({ top, left, bottom, right }), [top, left, bottom, right]);
 }
 
 function isFillHandle(target: EventTarget): boolean {

@@ -53,6 +53,11 @@ export class EditorPage {
     return this.page.getByRole("button", { name, exact: true });
   }
 
+  /** Cell showing exactly a text. */
+  public cell(text: string): Locator {
+    return this.page.locator(".te-cell").getByText(text, { exact: true });
+  }
+
   /** Middle of a cell in the window. */
   public async locate(row: number, column: number): Promise<{ readonly x: number; readonly y: number }> {
     const box = await this.body.boundingBox();

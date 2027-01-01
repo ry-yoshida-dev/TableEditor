@@ -11,6 +11,8 @@ export type TableNotice =
   | { readonly kind: "filled" }
   | { readonly kind: "transposed" }
   | { readonly kind: "sorted"; readonly range: CellRange; readonly column: number; readonly direction: SortDirection }
+  | { readonly kind: "replaced"; readonly cellCount: number }
+  | { readonly kind: "notFound" }
   | { readonly kind: "sheetDeleted"; readonly name: string }
   | { readonly kind: "fileOpened"; readonly name: string; readonly rowCount: number }
   | { readonly kind: "fontAdded"; readonly name: string }

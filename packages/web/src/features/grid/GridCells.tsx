@@ -1,4 +1,4 @@
-import { type CellRange, formatCell, getCell, type Sheet } from "@table-editor/core";
+import { type CellRange, formatValue, getCell, type Sheet } from "@table-editor/core";
 import { memo, type ReactElement } from "react";
 
 import type { AxisMetrics } from "@/domain/AxisMetrics.js";
@@ -22,6 +22,8 @@ export const GridCells = memo(function GridCells({ sheet, shown, rows, columns }
     const height = rows.sizeOf(row);
     for (let column = shown.left; column <= shown.right; column += 1) {
       const value = getCell(sheet.table, row, column);
+      const style = getCell(sheet.styles, row, column);
+      const text = formatValue(value, style?.numberFormat ?? null);
       cells.push(
         <div
           // Keys by place in view let scrolling change the elements instead of replacing them.
@@ -31,11 +33,11 @@ export const GridCells = memo(function GridCells({ sheet, shown, rows, columns }
             left: columns.startOf(column),
             top,
             width: columns.sizeOf(column),
-            ...(height !== DEFAULT_ROW_HEIGHT && { height, lineHeight: `${height - 1}px` }),
-            ...toCellCss(getCell(sheet.styles, row, column)),
+            ...(height !== DEFAULT_ROW_HEIGHT && { height }),
+            ...toCellCss(style),
           }}
         >
-          {formatCell(value)}
+          {style?.isWrapped === true ? text : text.replaceAll("\n", " ")}
         </div>,
       );
     }

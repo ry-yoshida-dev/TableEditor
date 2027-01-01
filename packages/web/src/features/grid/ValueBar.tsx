@@ -2,6 +2,7 @@ import { formatRange, parseRange } from "@table-editor/core";
 import { type ReactElement, useState } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
+import { insertLineBreak } from "@/behaviors/insertLineBreak.js";
 
 /** Address of the selected cells, where others can be entered, and the value of the active cell. */
 export function ValueBar(): ReactElement {
@@ -38,8 +39,9 @@ export function ValueBar(): ReactElement {
           }
         }}
       />
-      <input
+      <textarea
         className="te-value"
+        rows={1}
         aria-label={labels.valueField}
         autoComplete="off"
         value={draft?.text ?? session.getActiveText()}
@@ -54,7 +56,10 @@ export function ValueBar(): ReactElement {
           if (event.nativeEvent.isComposing) {
             return;
           }
-          if (event.key === "Enter") {
+          if (event.key === "Enter" && event.altKey) {
+            event.preventDefault();
+            insertLineBreak(event.currentTarget, session);
+          } else if (event.key === "Enter") {
             event.preventDefault();
             session.commitDraft();
             session.moveBy(1, 0);

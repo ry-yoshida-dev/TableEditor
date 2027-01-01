@@ -1,6 +1,7 @@
-import type { HorizontalAlignment, TableNotice } from "@table-editor/core";
+import type { BorderLine, BorderPlacement, HorizontalAlignment, TableNotice, VerticalAlignment } from "@table-editor/core";
 
 import type { FontGroup } from "@/domain/FontChoice.js";
+import type { NumberFormatKind } from "@/domain/numberFormatChoices.js";
 
 /** Text of the editor in one language. */
 export interface EditorLabels {
@@ -38,6 +39,19 @@ export interface EditorLabels {
   readonly noBackground: string;
   readonly otherColor: string;
   readonly alignments: Readonly<Record<HorizontalAlignment, string>>;
+  readonly verticalAlignments: Readonly<Record<VerticalAlignment, string>>;
+  readonly isWrapped: string;
+  readonly paintFormat: string;
+  readonly borders: string;
+  readonly borderPlacements: Readonly<Record<BorderPlacement, string>>;
+  readonly noBorders: string;
+  readonly borderLine: string;
+  readonly borderLines: Readonly<Record<BorderLine, string>>;
+  readonly borderColor: string;
+  readonly numberFormat: string;
+  readonly numberFormats: Readonly<Record<NumberFormatKind, string>>;
+  readonly moreDecimals: string;
+  readonly fewerDecimals: string;
   readonly rangeField: string;
   readonly valueField: string;
   readonly selectAll: string;
@@ -56,6 +70,24 @@ export interface EditorLabels {
   readonly moveLeft: string;
   readonly moveRight: string;
   readonly deleteSheet: string;
+  readonly saveFile: string;
+  readonly search: string;
+  readonly searchText: string;
+  readonly replacement: string;
+  readonly isCaseSensitive: string;
+  readonly isWholeCell: string;
+  /** Place of the active cell among the cells found, or null when it is not one of them. */
+  readonly matchCount: (position: number | null, count: number) => string;
+  readonly previousMatch: string;
+  readonly nextMatch: string;
+  readonly replaceNext: string;
+  readonly replaceAll: string;
+  readonly close: string;
+  readonly freeze: string;
+  readonly freezeBeforeCell: string;
+  readonly freezeFirstRow: string;
+  readonly freezeFirstColumn: string;
+  readonly unfreeze: string;
   readonly mean: string;
   readonly count: string;
   readonly sum: string;

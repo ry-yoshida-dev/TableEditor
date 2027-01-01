@@ -1,5 +1,5 @@
 import { formatCell, parseCellText } from "./cellText.js";
-import type { Table } from "./Table.js";
+import { findUsedRange, readRange, type Table } from "./Table.js";
 
 /** Cells of tab-separated text, as spreadsheets put it on the clipboard. */
 export function parseTabSeparated(text: string): Table {
@@ -14,14 +14,13 @@ export function parseTableFile(text: string): Table {
 
 /** Tab-separated text of cells, which spreadsheets paste as cells. */
 export function formatTabSeparated(cells: Table): string {
-  return cells
-    .map((row) =>
-      row
-        .map(formatCell)
-        .map((text) => (/[\t\r\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text))
-        .join("\t"),
-    )
-    .join("\r\n");
+  return formatDelimited(cells, "\t");
+}
+
+/** Text of a CSV file, without the empty rows and columns after the last value. */
+export function formatCommaSeparated(table: Table): string {
+  const used = findUsedRange(table);
+  return used === null ? "" : `${formatDelimited(readRange(table, used), ",")}\r\n`;
 }
 
 /** Text of a table file, which Japanese Excel writes in Shift_JIS unless told to use UTF-8. */
@@ -34,6 +33,11 @@ export function decodeTableFile(bytes: ArrayBuffer): string {
     }
     throw error;
   }
+}
+
+function formatDelimited(cells: Table, delimiter: string): string {
+  const quote = (text: string): string => (text.includes(delimiter) || /[\r\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+  return cells.map((row) => row.map(formatCell).map(quote).join(delimiter)).join("\r\n");
 }
 
 function parseDelimited(text: string, delimiter: string): Table {

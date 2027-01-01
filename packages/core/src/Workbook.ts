@@ -2,6 +2,9 @@ import { type Cells, editCellsStructure } from "./Cells.js";
 import type { StructureEdit } from "./structureEdit.js";
 import type { Table } from "./Table.js";
 
+/** Layout of a sheet nothing was changed in. */
+const PLAIN_LAYOUT = { styles: [], columnWidths: {}, rowHeights: {}, frozenRowCount: 0, frozenColumnCount: 0 } as const;
+
 /** One named table of a workbook. */
 export interface Sheet extends Cells {
   /** Stays the same when the sheet is renamed or moved, so that other data can refer to it. */
@@ -9,6 +12,12 @@ export interface Sheet extends Cells {
   readonly name: string;
   /** Widths in pixels of the columns that differ from the default, by column number from 0. */
   readonly columnWidths: Readonly<Record<number, number>>;
+  /** Heights in pixels of the rows that were given one, by row number from 0. */
+  readonly rowHeights: Readonly<Record<number, number>>;
+  /** Number of rows at the top that stay in view. */
+  readonly frozenRowCount: number;
+  /** Number of columns at the left that stay in view. */
+  readonly frozenColumnCount: number;
 }
 
 /** Sheets in the order of their tabs; there is always at least one. */
@@ -33,7 +42,7 @@ export class SheetNotFoundError extends RangeError {
 
 /** Workbook of one sheet. */
 export function createWorkbook(name: string, table: Table = []): Workbook {
-  return { sheets: [{ id: "sheet-1", name, table, styles: [], columnWidths: {} }], activeId: "sheet-1" };
+  return { sheets: [{ id: "sheet-1", name, table, ...PLAIN_LAYOUT }], activeId: "sheet-1" };
 }
 
 /**
@@ -54,30 +63,32 @@ export function activateSheet(workbook: Workbook, id: string): Workbook {
   return { ...workbook, activeId: getSheet(workbook, id).id };
 }
 
-/** Change the cells or the column widths of a sheet. */
-export function updateSheet(workbook: Workbook, id: string, changes: Partial<Pick<Sheet, "table" | "styles" | "columnWidths">>): Workbook {
+/** Change the cells or the layout of a sheet. */
+export function updateSheet(workbook: Workbook, id: string, changes: Partial<Omit<Sheet, "id" | "name">>): Workbook {
   const changed = { ...getSheet(workbook, id), ...changes };
   return { ...workbook, sheets: workbook.sheets.map((sheet) => (sheet.id === id ? changed : sheet)) };
 }
 
-/** Insert or delete rows or columns of a sheet, moving the column widths with their columns. */
+/** Insert or delete rows or columns of a sheet, moving widths and heights along. */
 export function editSheetStructure(workbook: Workbook, id: string, edit: StructureEdit): Workbook {
   const sheet = getSheet(workbook, id);
   return updateSheet(workbook, id, {
     ...editCellsStructure(sheet, edit),
-    columnWidths: edit.axis === "column" ? moveWidths(sheet.columnWidths, edit) : sheet.columnWidths,
+    ...(edit.axis === "column"
+      ? { columnWidths: moveSizes(sheet.columnWidths, edit), frozenColumnCount: moveFrozen(sheet.frozenColumnCount, edit) }
+      : { rowHeights: moveSizes(sheet.rowHeights, edit), frozenRowCount: moveFrozen(sheet.frozenRowCount, edit) }),
   });
 }
 
 /** Add a sheet right of the active one and show it. A number is added to the name when it is taken. */
 export function addSheet(workbook: Workbook, name: string, table: Table = []): Workbook {
-  return insertAfter(workbook, workbook.activeId, { name: findFreeName(workbook, name), table, styles: [], columnWidths: {} });
+  return insertAfter(workbook, workbook.activeId, { name: findFreeName(workbook, name), table, ...PLAIN_LAYOUT });
 }
 
 /** Add a copy of a sheet right of it and show it. */
 export function duplicateSheet(workbook: Workbook, id: string): Workbook {
-  const { name, table, styles, columnWidths } = getSheet(workbook, id);
-  return insertAfter(workbook, id, { name: findFreeName(workbook, name), table, styles, columnWidths });
+  const sheet = getSheet(workbook, id);
+  return insertAfter(workbook, id, { ...sheet, name: findFreeName(workbook, sheet.name) });
 }
 
 /** Problem with naming a sheet, or null when the name can be used. Letter case does not tell names apart. */
@@ -134,7 +145,7 @@ function insertAfter(workbook: Workbook, id: string, content: Omit<Sheet, "id">)
   while (taken.has(`sheet-${number}`)) {
     number += 1;
   }
-  const added: Sheet = { id: `sheet-${number}`, ...content };
+  const added: Sheet = { ...content, id: `sheet-${number}` };
   return { sheets: [...workbook.sheets.slice(0, index), added, ...workbook.sheets.slice(index)], activeId: added.id };
 }
 
@@ -153,7 +164,16 @@ function isSameName(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-function moveWidths(widths: Sheet["columnWidths"], { kind, at, count }: StructureEdit): Sheet["columnWidths"] {
+function moveFrozen(frozenCount: number, { kind, at, count }: StructureEdit): number {
+  switch (kind) {
+    case "insert":
+      return at < frozenCount ? frozenCount + count : frozenCount;
+    case "delete":
+      return frozenCount - Math.min(Math.max(frozenCount - at, 0), count);
+  }
+}
+
+function moveSizes(widths: Sheet["columnWidths"], { kind, at, count }: StructureEdit): Sheet["columnWidths"] {
   return Object.fromEntries(
     Object.entries(widths).flatMap(([key, width]): (readonly [number, number])[] => {
       const column = Number(key);

@@ -1,13 +1,15 @@
 import { normalizeRange, type CellRange } from "../CellRange.js";
+import { type BorderPlacement, borderCells } from "../borderCells.js";
 import { type Cells, clearCells, fillCells, readCells, sortCells, transposeCells, writeCells } from "../Cells.js";
-import { type CellStyle, DEFAULT_CELL_STYLE, formatCells, getCellStyle } from "../CellStyle.js";
+import { type CellBorder, type CellStyle, DEFAULT_CELL_STYLE, formatCells, getCellStyle } from "../CellStyle.js";
 import { formatCell, parseCellText } from "../cellText.js";
 import { formatTabSeparated, parseTabSeparated } from "../delimitedText.js";
 import type { FillDirection } from "../fillRange.js";
 import { findChangedRange } from "../findChangedRange.js";
+import { changeDecimals } from "../numberFormat.js";
 import type { SortDirection } from "../sortRows.js";
 import type { StructureEdit } from "../structureEdit.js";
-import { clearRange, countColumns, findUsedRange, getCell, readRange, type Table, writeBlock } from "../Table.js";
+import { clearRange, countColumns, findUsedRange, getCell, type Grid, readRange, type Table, writeBlock } from "../Table.js";
 import {
   activateSheet,
   addSheet,
@@ -35,6 +37,7 @@ import {
   selectCells,
   type SelectionSpan,
 } from "./Selection.js";
+import { replaceInValue, type SearchQuery, searchTable } from "./searchTable.js";
 import type { TableNotice } from "./TableNotice.js";
 import type { CellDraft, TableSnapshot } from "./TableSnapshot.js";
 
@@ -42,7 +45,7 @@ import type { CellDraft, TableSnapshot } from "./TableSnapshot.js";
 export type StructureListener = (sheetId: string, edit: StructureEdit) => void;
 
 /** Style properties that are on or off. */
-export type StyleToggle = "bold" | "italic" | "underline" | "strikethrough";
+export type StyleToggle = "bold" | "italic" | "underline" | "strikethrough" | "isWrapped";
 
 interface ShowOptions {
   readonly notice?: TableNotice;
@@ -63,6 +66,7 @@ export class TableSession {
   private past: readonly Workbook[] = [];
   private future: readonly Workbook[] = [];
   private copied: { readonly text: string; readonly cells: Cells } | null = null;
+  private painted: Grid<CellStyle> | null = null;
   private readonly selections = new Map<string, Selection>();
   private readonly listeners = new Set<() => void>();
   private readonly structureListeners = new Set<StructureListener>();
@@ -174,10 +178,14 @@ export class TableSession {
     }
     this.update({ draft: null });
     const { row, column } = selection.anchor;
-    const { table } = this.getActiveSheet();
+    const { table, styles } = this.getActiveSheet();
     const value = parseCellText(draft.text);
     if (value !== getCell(table, row, column)) {
-      this.changeCells({ table: writeBlock(table, row, column, [[value]]) });
+      const changed: Cells = { table: writeBlock(table, row, column, [[value]]), styles };
+      const hasLines = typeof value === "string" && value.includes("\n");
+      this.changeCells(
+        hasLines ? formatCells(changed, { top: row, left: column, bottom: row, right: column }, { isWrapped: true }) : changed,
+      );
     }
   }
 
@@ -262,12 +270,7 @@ export class TableSession {
 
   /** Change some properties of the style of the selected cells. Text being entered goes on. */
   public format(change: Partial<CellStyle>): void {
-    const sheet = this.getActiveSheet();
-    const range = resolveSelection(this.snapshot.selection, measureGrid(sheet, this.snapshot.selection));
-    const cells = formatCells(sheet, range, change);
-    if (findChangedRange(sheet, cells) !== null) {
-      this.changeCells(cells);
-    }
+    this.changeStyles((cells, range) => formatCells(cells, range, change));
   }
 
   /** Turn a style property on or off in the selected cells, by what the active cell has. */
@@ -276,7 +279,101 @@ export class TableSession {
   }
 
   public clearFormat(): void {
-    this.format(DEFAULT_CELL_STYLE);
+    this.changeStyles((cells, range) => formatCells(borderCells(cells, range, "all", null), range, DEFAULT_CELL_STYLE));
+  }
+
+  /** Draw lines of the selection, or remove them with a null border, see {@link borderCells}. */
+  public drawBorders(placement: BorderPlacement, border: CellBorder | null): void {
+    this.changeStyles((cells, range) => borderCells(cells, range, placement, border));
+  }
+
+  /** Show one decimal more or less in the selected cells. */
+  public changeDecimals(step: 1 | -1): void {
+    const { row, column } = this.snapshot.selection.anchor;
+    const value = getCell(this.getActiveSheet().table, row, column);
+    this.format({ numberFormat: changeDecimals(this.getActiveStyle().numberFormat, value, step) });
+  }
+
+  /** Take the styles of the selection, to be given to other cells by {@link paintStyles}. */
+  public startPainting(): void {
+    this.painted = readRange(this.getActiveSheet().styles, this.getValueRange());
+    this.update({ isPainting: true });
+  }
+
+  public cancelPainting(): void {
+    this.painted = null;
+    if (this.snapshot.isPainting) {
+      this.update({ isPainting: false });
+    }
+  }
+
+  /** Give the styles taken to the selection, repeating them to fill it. One cell stands for a range as large as theirs. */
+  public paintStyles(): void {
+    const styles = this.painted;
+    this.cancelPainting();
+    if (styles === null) {
+      return;
+    }
+    const { top, left, bottom, right } = this.getValueRange();
+    const isSingle = top === bottom && left === right;
+    const rowCount = isSingle ? styles.length : bottom - top + 1;
+    const columnCount = isSingle ? countColumns(styles) : right - left + 1;
+    const block = Array.from({ length: rowCount }, (_row, row) =>
+      Array.from({ length: columnCount }, (_column, column) => getCell(styles, row % styles.length, column % countColumns(styles))),
+    );
+    this.changeCells(
+      { styles: writeBlock(this.getActiveSheet().styles, top, left, block) },
+      { selection: selectCells({ top, left, bottom: top + rowCount - 1, right: left + columnCount - 1 }) },
+    );
+  }
+
+  // Search
+
+  /** Go to the next or the previous cell holding what is looked for, from the active cell and around the ends. */
+  public findNext(query: SearchQuery, step: 1 | -1 = 1): void {
+    this.commitDraft();
+    const { anchor } = this.snapshot.selection;
+    const found = searchTable(this.getActiveSheet().table, query);
+    const ordered = step === 1 ? found : found.toReversed();
+    const isBeyond = ({ row, column }: CellPosition): boolean => step * (row - anchor.row || column - anchor.column) > 0;
+    const next = ordered.find(isBeyond) ?? ordered[0];
+    if (next === undefined) {
+      this.notify({ kind: "notFound" });
+    } else {
+      this.goTo(next);
+    }
+  }
+
+  /** Replace in the active cell if it holds what is looked for, and go to the next one. */
+  public replaceNext(query: SearchQuery, replacement: string): void {
+    this.commitDraft();
+    const { row, column } = this.snapshot.selection.anchor;
+    const { table } = this.getActiveSheet();
+    const value = getCell(table, row, column);
+    const replaced = replaceInValue(value, query, replacement);
+    if (replaced !== value) {
+      this.changeCells({ table: writeBlock(table, row, column, [[replaced]]) });
+    }
+    this.findNext(query);
+  }
+
+  /** Replace in every cell of the sheet, as one step to undo. */
+  public replaceAll(query: SearchQuery, replacement: string): void {
+    this.commitDraft();
+    const { table } = this.getActiveSheet();
+    let cellCount = 0;
+    const replaced = table.map((cells) =>
+      cells.map((value) => {
+        const changed = replaceInValue(value, query, replacement);
+        cellCount += changed === value ? 0 : 1;
+        return changed;
+      }),
+    );
+    if (cellCount === 0) {
+      this.notify({ kind: "notFound" });
+    } else {
+      this.changeCells({ table: replaced }, { notice: { kind: "replaced", cellCount } });
+    }
   }
 
   /** Continue the selection down or to the right, see {@link fillCells}. */
@@ -359,12 +456,21 @@ export class TableSession {
     this.record(edited, { notice: { kind: "structureEdited", edit } });
   }
 
-  public setColumnWidth(column: number, width: number): void {
+  /** Give columns widths in pixels. */
+  public setColumnWidths(widths: Readonly<Record<number, number>>): void {
+    this.changeSizes("columnWidths", widths);
+  }
+
+  /** Give rows heights in pixels, or null to have them fit their text again. */
+  public setRowHeights(heights: Readonly<Record<number, number | null>>): void {
+    this.changeSizes("rowHeights", heights);
+  }
+
+  /** Keep a number of rows and columns from the first ones in view. */
+  public freeze(frozenRowCount: number, frozenColumnCount: number): void {
+    this.commitDraft();
     const { workbook } = this.snapshot;
-    const { columnWidths } = this.getActiveSheet();
-    if (columnWidths[column] !== width) {
-      this.record(updateSheet(workbook, workbook.activeId, { columnWidths: { ...columnWidths, [column]: width } }));
-    }
+    this.record(updateSheet(workbook, workbook.activeId, { frozenRowCount, frozenColumnCount }));
   }
 
   // Sheets
@@ -473,6 +579,23 @@ export class TableSession {
     return text;
   }
 
+  private changeSizes(property: "columnWidths" | "rowHeights", changes: Readonly<Record<number, number | null>>): void {
+    const { workbook } = this.snapshot;
+    const before: Readonly<Record<string, number>> = this.getActiveSheet()[property];
+    if (Object.entries(changes).some(([index, size]) => (before[index] ?? null) !== size)) {
+      const merged = Object.entries({ ...before, ...changes }).flatMap(([index, size]) => (size === null ? [] : [[index, size] as const]));
+      this.record(updateSheet(workbook, workbook.activeId, { [property]: Object.fromEntries(merged) }));
+    }
+  }
+
+  private changeStyles(change: (cells: Cells, range: CellRange) => Cells): void {
+    const sheet = this.getActiveSheet();
+    const changed = change(sheet, resolveSelection(this.snapshot.selection, measureGrid(sheet, this.snapshot.selection)));
+    if (findChangedRange(sheet, changed) !== null) {
+      this.changeCells(changed);
+    }
+  }
+
   private changeCells(changes: Partial<Cells>, options: ShowOptions = {}): void {
     const { workbook } = this.snapshot;
     this.record(updateSheet(workbook, workbook.activeId, { ...changes }), options);
@@ -517,7 +640,7 @@ export class TableSession {
 }
 
 function createSnapshot(workbook: Workbook): TableSnapshot {
-  return { workbook, selection: FIRST_CELL, revealed: null, draft: null, canUndo: false, canRedo: false, notice: null };
+  return { workbook, selection: FIRST_CELL, revealed: null, draft: null, isPainting: false, canUndo: false, canRedo: false, notice: null };
 }
 
 function skipHeader(table: Table, range: CellRange): CellRange {

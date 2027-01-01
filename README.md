@@ -3,9 +3,9 @@
 ## Overview
 
 TableEditor is a spreadsheet-like table editor for React applications: entering values with the keyboard or an input
-method, copying to and from other spreadsheets, filling, sorting, several sheets, fonts and colors per cell, and undo.
-It reads CSV and TSV files, in UTF-8 or Shift_JIS, and stays responsive with tens of thousands of rows. It does not
-calculate formulas.
+method, copying to and from other spreadsheets, filling, sorting, finding and replacing, several sheets, frozen rows and
+columns, and undo. Each cell has its font, colors, borders, alignment and number format. It reads CSV and TSV files, in
+UTF-8 or Shift_JIS, saves CSV files, and stays responsive with tens of thousands of rows. It does not calculate formulas.
 
 | Package | Role |
 |---------|------|

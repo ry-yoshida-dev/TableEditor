@@ -44,6 +44,15 @@ export const popupStyles = `
 .te-popup .te-palette button { width: 22px; height: 22px; padding: 0; border: 1px solid #0002; border-radius: 3px; }
 .te-popup .te-palette button:hover { outline: 2px solid var(--te-accent); }
 .te-popup .te-palette button[aria-pressed="true"] { outline: 2px solid var(--te-text); outline-offset: 1px; }
+.te-borders { width: 264px; }
+.te-borders h3 { margin: 8px 6px 2px; color: var(--te-text-muted); font-size: 11px; font-weight: 600; }
+.te-border-placements { display: grid; grid-template-columns: repeat(8, 1fr); }
+.te-popup .te-border-placements button { justify-content: center; min-width: 0; padding: 0; }
+.te-border-lines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 0 4px; }
+.te-popup .te-border-lines button { height: 26px; border: 1px solid var(--te-line); }
+.te-border-lines span { width: 100%; }
+.te-popup .te-number-choice { min-width: 220px; }
+.te-number-choice span { margin-left: auto; padding-left: 16px; color: var(--te-text-muted); }
 .te-other-color { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; }
 .te-other-color input { width: 44px; height: 26px; padding: 0; border: 1px solid var(--te-line); background: none; }
 `;

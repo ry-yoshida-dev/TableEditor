@@ -1,4 +1,4 @@
-import { type Cells, countColumns, formatCell, getCell, getCellStyle } from "@table-editor/core";
+import { type Cells, countColumns, formatValue, getCell, getCellStyle } from "@table-editor/core";
 
 import { DEFAULT_COLUMN_WIDTH, DEFAULT_FONT_SIZE } from "@/domain/cellDefaults.js";
 
@@ -13,14 +13,14 @@ export function measureColumnWidth(cells: Cells, column: number, defaultFont: st
     return DEFAULT_COLUMN_WIDTH;
   }
   const widest = cells.table.reduce((width, _row, row) => {
-    const text = formatCell(getCell(cells.table, row, column));
+    const { italic, bold, fontSize, fontFamily, numberFormat } = getCellStyle(cells, row, column);
+    const text = formatValue(getCell(cells.table, row, column), numberFormat);
     if (text === "") {
       return width;
     }
-    const { italic, bold, fontSize, fontFamily } = getCellStyle(cells, row, column);
     const family = fontFamily === null ? defaultFont : `${JSON.stringify(fontFamily)}, ${defaultFont}`;
     context.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${fontSize ?? DEFAULT_FONT_SIZE}pt ${family}`;
-    return Math.max(width, context.measureText(text).width);
+    return Math.max(width, ...text.split("\n").map((line) => context.measureText(line).width));
   }, 0);
   return Math.round(Math.min(LARGEST, Math.max(SMALLEST, widest + PADDING)));
 }

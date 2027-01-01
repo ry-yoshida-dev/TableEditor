@@ -8,6 +8,7 @@ Sources of `@table-editor/core`; [index.ts](index.ts) is the public API.
 
 | Component | Responsibility |
 |-----------|----------------|
+| [borderCells.ts](borderCells.ts) | Drawing lines around and between cells |
 | [CellRange.ts](CellRange.ts) | Ranges and their text such as `B2:D5` |
 | [Cells.ts](Cells.ts) | Operations moving values together with their styles |
 | [CellStyle.ts](CellStyle.ts) | How a cell looks, and changing it |
@@ -15,6 +16,7 @@ Sources of `@table-editor/core`; [index.ts](index.ts) is the public API.
 | [delimitedText.ts](delimitedText.ts) | CSV and TSV files, and the text on the clipboard |
 | [fillRange.ts](fillRange.ts) | Continuing values as the fill handle does |
 | [findChangedRange.ts](findChangedRange.ts) | Where two states of cells differ |
+| [numberFormat.ts](numberFormat.ts) | How numbers are written |
 | [session](session/README.md) | Editing a workbook with a selection and undo |
 | [sortRows.ts](sortRows.ts) | Sorting |
 | [structureEdit.ts](structureEdit.ts) | Inserting and deleting rows and columns |

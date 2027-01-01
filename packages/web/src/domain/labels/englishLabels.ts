@@ -45,6 +45,27 @@ export const englishLabels: EditorLabels = {
   noBackground: "No fill",
   otherColor: "Other color",
   alignments: { left: "Align left", center: "Center", right: "Align right" },
+  verticalAlignments: { top: "Align top", middle: "Align middle", bottom: "Align bottom" },
+  isWrapped: "Wrap text",
+  paintFormat: "Copy formatting to the cells selected next",
+  borders: "Borders",
+  borderPlacements: {
+    all: "All borders",
+    outside: "Outside borders",
+    inside: "Inside borders",
+    top: "Top border",
+    bottom: "Bottom border",
+    left: "Left border",
+    right: "Right border",
+  },
+  noBorders: "No borders",
+  borderLine: "Line",
+  borderLines: { thin: "Thin", medium: "Medium", thick: "Thick", dashed: "Dashed", dotted: "Dotted", double: "Double" },
+  borderColor: "Line color",
+  numberFormat: "Number format",
+  numberFormats: { general: "General", number: "Number", currency: "Currency", percent: "Percent", scientific: "Scientific" },
+  moreDecimals: "More decimals",
+  fewerDecimals: "Fewer decimals",
   rangeField: "Selected cells",
   valueField: "Cell value",
   selectAll: "Select all",
@@ -62,6 +83,23 @@ export const englishLabels: EditorLabels = {
   moveLeft: "Move left",
   moveRight: "Move right",
   deleteSheet: "Delete",
+  saveFile: "Save as CSV",
+  search: "Find and replace",
+  searchText: "Find",
+  replacement: "Replace with",
+  isCaseSensitive: "Match case",
+  isWholeCell: "Match the entire cell",
+  previousMatch: "Previous",
+  nextMatch: "Next",
+  replaceNext: "Replace",
+  replaceAll: "Replace all",
+  close: "Close",
+  matchCount: (position, count) => (position === null ? `${count} found` : `${position} of ${count}`),
+  freeze: "Freeze rows and columns",
+  freezeBeforeCell: "Above and left of the active cell",
+  freezeFirstRow: "First row",
+  freezeFirstColumn: "First column",
+  unfreeze: "Unfreeze",
   mean: "Mean",
   count: "Count",
   sum: "Sum",
@@ -83,6 +121,10 @@ function describeNotice(notice: TableNotice): string {
       return "Swapped rows and columns";
     case "sorted":
       return `Sorted rows ${notice.range.top + 1}–${notice.range.bottom + 1} by column ${formatColumn(notice.column)}, ${notice.direction}`;
+    case "replaced":
+      return `Replaced in ${notice.cellCount} cell${notice.cellCount === 1 ? "" : "s"}`;
+    case "notFound":
+      return "Nothing found";
     case "sheetDeleted":
       return `Deleted “${notice.name}” (Ctrl+Z to undo)`;
     case "fileOpened":

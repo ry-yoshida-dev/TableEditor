@@ -10,6 +10,8 @@ export interface EditorContextValue {
   readonly labels: EditorLabels;
   /** Put the keyboard back into the grid. */
   readonly focusGrid: () => void;
+  /** Show the panel to find and replace, with the keyboard in it. */
+  readonly openSearch: () => void;
 }
 
 /** Hands the parts of an editor what they work with. */

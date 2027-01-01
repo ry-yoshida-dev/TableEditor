@@ -11,6 +11,7 @@ import { detectLanguage, getLabels, type Language } from "@/domain/labels/Langua
 import { CellMenu } from "@/features/grid/CellMenu.js";
 import { Grid } from "@/features/grid/Grid.js";
 import { ValueBar } from "@/features/grid/ValueBar.js";
+import { SearchPanel } from "@/features/search/SearchPanel.js";
 import { SheetTabs } from "@/features/sheets/SheetTabs.js";
 import { FormatToolbar } from "@/features/toolbar/FormatToolbar.js";
 import { TableToolbar } from "@/features/toolbar/TableToolbar.js";
@@ -38,18 +39,28 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
   const snapshot = useTableSnapshot(session);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [menuAnchor, setMenuAnchor] = useState<PopupAnchor | null>(null);
+  /** How often the panel was asked for since it was closed; 0 while it is closed. */
+  const [searchRequest, setSearchRequest] = useState(0);
   const [isDropping, setIsDropping] = useState(false);
   const fontsHandle = useFonts(fonts, onAddFont);
 
   const focusGrid = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
+  const openSearch = useCallback(() => {
+    session.commitDraft();
+    setSearchRequest((request) => request + 1);
+  }, [session]);
+  const closeSearch = useCallback(() => {
+    setSearchRequest(0);
+    focusGrid();
+  }, [focusGrid]);
   const closeMenu = useCallback(() => {
     setMenuAnchor(null);
     focusGrid();
   }, [focusGrid]);
   const texts = useMemo(() => ({ ...getLabels(language ?? detectLanguage(navigator.language)), ...labels }), [language, labels]);
   const editor: EditorContextValue = useMemo(
-    () => ({ session, snapshot, labels: texts, focusGrid }),
-    [session, snapshot, texts, focusGrid],
+    () => ({ session, snapshot, labels: texts, focusGrid, openSearch }),
+    [session, snapshot, texts, focusGrid, openSearch],
   );
 
   const openFile = async (file: File): Promise<void> => {
@@ -89,7 +100,10 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
         <TableToolbar onOpenFile={(file) => void openFile(file)} />
         <FormatToolbar fonts={fontsHandle} />
         <ValueBar />
-        <Grid inputRef={inputRef} onOpenMenu={setMenuAnchor} />
+        <div className="te-main">
+          <Grid inputRef={inputRef} onOpenMenu={setMenuAnchor} />
+          {searchRequest > 0 && <SearchPanel request={searchRequest} onClose={closeSearch} />}
+        </div>
         <div className="te-status">
           <SheetTabs />
           <StatusText />

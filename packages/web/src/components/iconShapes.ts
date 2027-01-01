@@ -2,7 +2,7 @@
 export interface IconShape {
   readonly path: string;
   /** How it differs from a plain line. */
-  readonly tone?: "filled" | "tint" | "accent" | "danger";
+  readonly tone?: "filled" | "tint" | "faint" | "accent" | "danger";
 }
 
 const PLUS_ABOVE: IconShape = { path: "M10 2v6M7 5h6", tone: "accent" };
@@ -46,6 +46,33 @@ export const ICON_SHAPES = {
   alignLeft: [{ path: "M3 5h14M3 10h8M3 15h11" }],
   alignCenter: [{ path: "M3 5h14M6 10h8M4.500 15h11" }],
   alignRight: [{ path: "M3 5h14M9 10h8M6 15h11" }],
+  alignTop: [{ path: "M3 4h14M5.500 8h9" }],
+  alignMiddle: [{ path: "M3 8h14M5.500 12h9" }],
+  alignBottom: [{ path: "M5.500 12h9M3 16h14" }],
+  wrap: [{ path: "M3 5h14M3 10h11.500a2.500 2.500 0 0 1 0 5H11M13 13l-2 2 2 2M3 15h4" }],
+  paint: [{ path: "M4 3h10v4.500H4z", tone: "tint" }, { path: "M4 3h10v4.500H4zM14 5h3v4.500H9V12M7.500 12h3v5.500h-3z" }],
+  borderAll: [{ path: "M3 3h14M17 3v14M3 17h14M3 3v14M3 10h14M10 3v14" }],
+  borderOutside: [{ path: "M3 10h14M10 3v14", tone: "faint" }, { path: "M3 3h14M17 3v14M3 17h14M3 3v14" }],
+  borderInside: [{ path: "M3 3h14M17 3v14M3 17h14M3 3v14", tone: "faint" }, { path: "M3 10h14M10 3v14" }],
+  borderTop: [{ path: "M17 3v14M3 17h14M3 3v14M3 10h14M10 3v14", tone: "faint" }, { path: "M3 3h14" }],
+  borderBottom: [{ path: "M3 3h14M17 3v14M3 3v14M3 10h14M10 3v14", tone: "faint" }, { path: "M3 17h14" }],
+  borderLeft: [{ path: "M3 3h14M17 3v14M3 17h14M3 10h14M10 3v14", tone: "faint" }, { path: "M3 3v14" }],
+  borderRight: [{ path: "M3 3h14M3 17h14M3 3v14M3 10h14M10 3v14", tone: "faint" }, { path: "M17 3v14" }],
+  borderNone: [{ path: "M3 3h14M17 3v14M3 17h14M3 3v14M3 10h14M10 3v14", tone: "faint" }],
+  fewerDecimals: [{ path: "M3 8.500h.01M8.500 3.500a2 2.500 0 1 0 .01 0z" }, { path: "M16 14H7M10 11l-3 3 3 3", tone: "accent" }],
+  moreDecimals: [
+    { path: "M3 8.500h.01M8 3.500a2 2.500 0 1 0 .01 0zM14.500 3.500a2 2.500 0 1 0 .01 0z" },
+    { path: "M5 14h9M11 11l3 3-3 3", tone: "accent" },
+  ],
+  save: [{ path: "M10 3v9M6.500 8.500 10 12l3.500-3.500M3.500 13v4h13v-4" }],
+  search: [{ path: "M8.500 3a5.500 5.500 0 1 0 .01 0M12.500 12.500 17 17" }],
+  replace: [{ path: "M3 5h7M3 9h4M16.500 6v5a3 3 0 0 1-3 3H9M11.500 11.500 9 14l2.500 2.500" }],
+  replaceAll: [{ path: "M3 3.500h9M3 7h7M3 10.500h4M16.500 6v5a3 3 0 0 1-3 3H9M11.500 11.500 9 14l2.500 2.500" }],
+  freeze: [{ path: "M3 3h14v4.500H7.500V17H3z", tone: "tint" }, { path: "M3 3h14v14H3zM3 7.500h14M7.500 3v14" }],
+  freezeRow: [{ path: "M3 3h14v4.500H3z", tone: "tint" }, { path: "M3 3h14v14H3zM3 7.500h14" }],
+  freezeColumn: [{ path: "M3 3h4.500v14H3z", tone: "tint" }, { path: "M3 3h14v14H3zM7.500 3v14" }],
+  close: [{ path: "M5 5l10 10M15 5 5 15" }],
+  chevronUp: [{ path: "M6 12l4-4 4 4" }],
   chevronDown: [{ path: "M6 8l4 4 4-4" }],
   plus: [{ path: "M10 4v12M4 10h12" }],
   list: [{ path: "M4 6h12M4 10h12M4 14h12" }],

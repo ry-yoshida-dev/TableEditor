@@ -1,17 +1,21 @@
+import { formatCommaSeparated } from "@table-editor/core";
 import { type ReactElement, useRef } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
+import { saveCsvFile } from "@/behaviors/saveFile.js";
 import { Icon } from "@/components/Icon.js";
 import { Toolbar } from "@/components/Toolbar.js";
 import { ToolButton } from "@/components/ToolButton.js";
+
+import { FreezeButton } from "./FreezeButton.js";
 
 export interface TableToolbarProps {
   readonly onOpenFile: (file: File) => void;
 }
 
-/** Undo, files, rows and columns, and sorting. */
+/** Undo, files, searching, rows and columns, and sorting. */
 export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
-  const { session, snapshot, labels, focusGrid } = useEditor();
+  const { session, snapshot, labels, focusGrid, openSearch } = useEditor();
   const fileRef = useRef<HTMLInputElement>(null);
   const run = (command: () => void) => (): void => {
     command();
@@ -41,6 +45,21 @@ export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
           currentTarget.value = "";
         }}
       />
+      <ToolButton
+        label={labels.saveFile}
+        onClick={run(() => {
+          session.commitDraft();
+          const { name, table } = session.getActiveSheet();
+          saveCsvFile(`${name}.csv`, formatCommaSeparated(table));
+        })}
+      >
+        <Icon name="save" />
+      </ToolButton>
+      <span className="te-separator" />
+      <ToolButton label={labels.search} shortcut="Ctrl+F" onClick={openSearch}>
+        <Icon name="search" />
+      </ToolButton>
+      <FreezeButton />
       <span className="te-separator" />
       <ToolButton label={labels.insertRow} shortcut="Ctrl+Shift++" onClick={run(() => session.editStructure("insert", "row"))}>
         <Icon name="insertRow" />

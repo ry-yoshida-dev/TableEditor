@@ -2,23 +2,18 @@ import { type CellRange, formatColumn } from "@table-editor/core";
 import { type PointerEvent, type ReactElement, useRef } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
-import type { AxisMetrics } from "@/domain/AxisMetrics.js";
+import { type AxisView, findFrozenSpan, findScrolledSpan, indexAtPoint, type ItemSpan, measureFrozen } from "@/domain/AxisView.js";
 import { MINIMUM_COLUMN_WIDTH } from "@/domain/cellDefaults.js";
 
-export interface ColumnHeadsProps {
-  readonly shown: CellRange;
-  readonly selected: CellRange;
-  readonly columns: AxisMetrics;
-  readonly scrollLeft: number;
-  /** Called while a border is dragged, and with null when it ends. */
-  readonly onPreviewWidth: (preview: ColumnWidthPreview | null) => void;
-  readonly onFitWidth: (column: number) => void;
-}
+import { listResized, type SizePreview } from "./SizePreview.js";
 
-/** Width a column has while its border is dragged. */
-export interface ColumnWidthPreview {
-  readonly column: number;
-  readonly width: number;
+export interface ColumnHeadsProps {
+  readonly view: AxisView;
+  readonly selected: CellRange;
+  /** Called while a border is dragged, and with null when it ends. */
+  readonly onPreviewWidth: (preview: SizePreview | null) => void;
+  /** Width that shows every value of a column. */
+  readonly measureFit: (column: number) => number;
 }
 
 type Drag =
@@ -26,14 +21,18 @@ type Drag =
   | { readonly kind: "resize"; readonly column: number; readonly startX: number; readonly startWidth: number };
 
 /** Letters above the columns: pressing selects columns, and dragging a border changes a width. */
-export function ColumnHeads({ shown, selected, columns, scrollLeft, onPreviewWidth, onFitWidth }: ColumnHeadsProps): ReactElement {
+export function ColumnHeads({ view, selected, onPreviewWidth, measureFit }: ColumnHeadsProps): ReactElement {
   const { session, snapshot, focusGrid } = useEditor();
   const { selection } = snapshot;
   const dragRef = useRef<Drag | null>(null);
-  const columnAt = (event: PointerEvent): number =>
-    columns.indexAt(event.clientX - event.currentTarget.getBoundingClientRect().left + scrollLeft);
+  const columnAt = (event: PointerEvent): number => indexAtPoint(view, event.clientX - event.currentTarget.getBoundingClientRect().left);
   const widthAt = (drag: Extract<Drag, { kind: "resize" }>, event: PointerEvent): number =>
     Math.max(MINIMUM_COLUMN_WIDTH, Math.round(drag.startWidth + event.clientX - drag.startX));
+
+  const resize = (column: number, widthOf: (column: number) => number): void => {
+    const resized = listResized(column, selected.left, selected.right, selection.span === "columns");
+    session.setColumnWidths(Object.fromEntries(resized.map((each) => [each, widthOf(each)])));
+  };
 
   const press = (event: PointerEvent): void => {
     event.preventDefault();
@@ -49,14 +48,14 @@ export function ColumnHeads({ shown, selected, columns, scrollLeft, onPreviewWid
       session.selectSpan("columns", from, column);
       dragRef.current = { kind: "select", from };
     } else {
-      dragRef.current = { kind: "resize", column, startX: event.clientX, startWidth: columns.sizeOf(column) };
+      dragRef.current = { kind: "resize", column, startX: event.clientX, startWidth: view.metrics.sizeOf(column) };
     }
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent): void => {
     const drag = dragRef.current;
     if (drag?.kind === "resize") {
-      onPreviewWidth({ column: drag.column, width: widthAt(drag, event) });
+      onPreviewWidth({ index: drag.column, size: widthAt(drag, event) });
     } else if (drag?.kind === "select" && columnAt(event) !== selection.focus.column) {
       session.selectSpan("columns", drag.from, columnAt(event));
     }
@@ -66,45 +65,52 @@ export function ColumnHeads({ shown, selected, columns, scrollLeft, onPreviewWid
     dragRef.current = null;
     if (drag?.kind === "resize") {
       if (event.clientX !== drag.startX) {
-        session.setColumnWidth(drag.column, widthAt(drag, event));
+        resize(drag.column, () => widthAt(drag, event));
       }
       onPreviewWidth(null);
+    } else if (drag !== null && snapshot.isPainting) {
+      session.paintStyles();
     }
   };
 
-  const indexes = Array.from({ length: shown.right - shown.left + 1 }, (_head, offset) => shown.left + offset);
+  const renderHeads = ({ first, last }: ItemSpan): readonly ReactElement[] =>
+    Array.from({ length: Math.max(last - first + 1, 0) }, (_head, offset) => first + offset).map((column) => (
+      <div
+        key={column}
+        className="te-head"
+        data-column={column}
+        data-selected={column >= selected.left && column <= selected.right}
+        style={{ left: view.metrics.startOf(column), width: view.metrics.sizeOf(column) }}
+      >
+        {formatColumn(column)}
+        <span className="te-resizer" data-resize-column={column} />
+      </div>
+    ));
   return (
     <div
       className="te-heads te-column-heads"
       onPointerDown={press}
       onPointerMove={move}
       onPointerUp={release}
-      onDoubleClick={({ target }) => {
-        const resized = findResized(target);
+      onDoubleClick={({ clientX, clientY }) => {
+        // The element that captured the pointer is the target.
+        const resized = findResized(document.elementFromPoint(clientX, clientY));
         if (resized !== null) {
-          onFitWidth(resized);
+          resize(resized, measureFit);
         }
       }}
     >
-      <div style={{ transform: `translateX(${-scrollLeft}px)` }}>
-        {indexes.map((column) => (
-          <div
-            key={column}
-            className="te-head"
-            data-column={column}
-            data-selected={column >= selected.left && column <= selected.right}
-            style={{ left: columns.startOf(column), width: columns.sizeOf(column) }}
-          >
-            {formatColumn(column)}
-            <span className="te-resizer" data-resize-column={column} />
-          </div>
-        ))}
-      </div>
+      <div style={{ transform: `translateX(${-view.scroll}px)` }}>{renderHeads(findScrolledSpan(view))}</div>
+      {view.frozenCount > 0 && (
+        <div className="te-frozen-heads" style={{ width: measureFrozen(view) }}>
+          {renderHeads(findFrozenSpan(view))}
+        </div>
+      )}
     </div>
   );
 }
 
-function findResized(target: EventTarget): number | null {
+function findResized(target: EventTarget | null): number | null {
   const column = target instanceof HTMLElement ? target.dataset["resizeColumn"] : undefined;
   return column === undefined ? null : Number(column);
 }

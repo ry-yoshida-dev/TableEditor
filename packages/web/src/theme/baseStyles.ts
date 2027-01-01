@@ -13,6 +13,7 @@ export const baseStyles = `
   --te-accent: #1b64be;
   --te-accent-soft: #d3e2f6;
   --te-accent-faint: #e6effb;
+  --te-freeze-line: #8b939c;
   --te-danger: #c5302b;
   position: relative;
   display: grid;
@@ -43,6 +44,7 @@ export const baseStyles = `
 }
 .te-icon-filled { fill: #cfdcec; }
 .te-icon-tint { fill: #a9c8ee; stroke: none; }
+.te-icon-faint { opacity: 0.35; stroke-dasharray: 1 2.500; }
 .te-icon-accent { stroke: var(--te-accent); stroke-width: 2; }
 .te-icon-danger { stroke: var(--te-danger); stroke-width: 2; }
 .te-drop {

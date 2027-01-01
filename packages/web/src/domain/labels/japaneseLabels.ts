@@ -45,6 +45,27 @@ export const japaneseLabels: EditorLabels = {
   noBackground: "塗りつぶしなし",
   otherColor: "ほかの色",
   alignments: { left: "左揃え", center: "中央揃え", right: "右揃え" },
+  verticalAlignments: { top: "上揃え", middle: "上下中央揃え", bottom: "下揃え" },
+  isWrapped: "折り返して全体を表示",
+  paintFormat: "書式のコピー（次に選んだセルに貼り付け）",
+  borders: "罫線",
+  borderPlacements: {
+    all: "格子",
+    outside: "外枠",
+    inside: "内側",
+    top: "上罫線",
+    bottom: "下罫線",
+    left: "左罫線",
+    right: "右罫線",
+  },
+  noBorders: "枠なし",
+  borderLine: "線の種類",
+  borderLines: { thin: "細線", medium: "中線", thick: "太線", dashed: "破線", dotted: "点線", double: "二重線" },
+  borderColor: "線の色",
+  numberFormat: "表示形式",
+  numberFormats: { general: "標準", number: "数値", currency: "通貨", percent: "パーセント", scientific: "指数" },
+  moreDecimals: "小数点以下の桁数を増やす",
+  fewerDecimals: "小数点以下の桁数を減らす",
   rangeField: "セル番地",
   valueField: "セルの値",
   selectAll: "すべて選択",
@@ -62,6 +83,23 @@ export const japaneseLabels: EditorLabels = {
   moveLeft: "左へ移動",
   moveRight: "右へ移動",
   deleteSheet: "削除",
+  saveFile: "CSVで保存",
+  search: "検索と置換",
+  searchText: "検索する文字",
+  replacement: "置き換える文字",
+  isCaseSensitive: "大文字と小文字を区別",
+  isWholeCell: "セル全体が一致",
+  previousMatch: "前へ",
+  nextMatch: "次へ",
+  replaceNext: "置換",
+  replaceAll: "すべて置換",
+  close: "閉じる",
+  matchCount: (position, count) => (position === null ? `${count} 件` : `${position} / ${count} 件`),
+  freeze: "行・列の固定",
+  freezeBeforeCell: "選択セルの上と左を固定",
+  freezeFirstRow: "先頭の行を固定",
+  freezeFirstColumn: "先頭の列を固定",
+  unfreeze: "固定を解除",
   mean: "平均",
   count: "個数",
   sum: "合計",
@@ -83,6 +121,10 @@ function describeNotice(notice: TableNotice): string {
       return "行と列を入れ替えました";
     case "sorted":
       return `${notice.range.top + 1}〜${notice.range.bottom + 1} 行目を ${formatColumn(notice.column)} 列の${notice.direction === "ascending" ? "昇順" : "降順"}で並べ替えました`;
+    case "replaced":
+      return `${notice.cellCount} 個のセルを置換しました`;
+    case "notFound":
+      return "見つかりません";
     case "sheetDeleted":
       return `「${notice.name}」を削除しました（Ctrl+Z で元に戻せます）`;
     case "fileOpened":
