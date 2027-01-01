@@ -42,6 +42,7 @@ export const baseStyles = `
   stroke-linejoin: round;
 }
 .te-icon-filled { fill: #cfdcec; }
+.te-icon-tint { fill: #a9c8ee; stroke: none; }
 .te-icon-accent { stroke: var(--te-accent); stroke-width: 2; }
 .te-icon-danger { stroke: var(--te-danger); stroke-width: 2; }
 .te-drop {

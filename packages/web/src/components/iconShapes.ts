@@ -2,7 +2,7 @@
 export interface IconShape {
   readonly path: string;
   /** How it differs from a plain line. */
-  readonly tone?: "filled" | "accent" | "danger";
+  readonly tone?: "filled" | "tint" | "accent" | "danger";
 }
 
 const PLUS_ABOVE: IconShape = { path: "M10 2v6M7 5h6", tone: "accent" };
@@ -27,8 +27,17 @@ export const ICON_SHAPES = {
   transpose: [{ path: "M3 3h5v5H3zM12 5h3a2 2 0 0 1 2 2v3M15 8.500 17 10.500l2-2M5 12v3a2 2 0 0 0 2 2h3" }],
   cut: [{ path: "M5 14a2 2 0 1 0 .1 0M15 14a2 2 0 1 0 .1 0M6.500 14.500 14 3M13.500 14.500 6 3" }],
   copy: [{ path: "M7 7h10v10H7zM13 7V3H3v10h4" }],
-  clear: [{ path: "M5 5l10 10M15 5 5 15" }],
-  clearFormat: [{ path: "M3.500 6V4h11v2M9 4 7 16M5 16h4M13 12l4 4M17 12l-4 4" }],
+  clear: [
+    { path: "M5.800 8.200l6 6L10 16H7.800l-4.400-4.400a1.300 1.300 0 0 1 0-1.900z", tone: "tint" },
+    {
+      path: "M10 16l6.600-6.600a1.300 1.300 0 0 0 0-1.900l-4-4a1.300 1.300 0 0 0-1.900 0L3.400 9.700a1.300 1.300 0 0 0 0 1.900L7.800 16zM5.800 8.200l6 6",
+    },
+  ],
+  clearFormat: [
+    { path: "M12.200 11.600l3.700 3.700-2.200 2.200h-1.400l-2.200-2.200a1 1 0 0 1 0-1.500z", tone: "tint" },
+    { path: "M2 13 6.500 2.500 10 10.500M3.600 9.300h5.800" },
+    { path: "M13.700 17.500l4.100-4.100a1 1 0 0 0 0-1.500l-2-2a1 1 0 0 0-1.500 0l-4.200 4.100a1 1 0 0 0 0 1.500l2.200 2z" },
+  ],
   background: [
     {
       path: "M9 3l6.500 6.500-5 5a1 1 0 0 1-1.400 0L4 9.400a1 1 0 0 1 0-1.400zM4 9h11M17 12.500c1.300 1.800 1.300 3 0 3s-1.300-1.200 0-3z",
