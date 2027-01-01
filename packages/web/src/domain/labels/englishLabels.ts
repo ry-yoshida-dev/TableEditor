@@ -13,6 +13,7 @@ const NAME_PROBLEMS: Readonly<Record<SheetNameProblem, string>> = {
 export const englishLabels: EditorLabels = {
   tableTools: "Table",
   formatTools: "Format",
+  moreTools: "More tools",
   undo: "Undo",
   redo: "Redo",
   openFile: "Open an Excel, CSV or TSV file",

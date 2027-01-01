@@ -1,0 +1,60 @@
+body {
+  margin: 0;
+  background: #eef1ec;
+  color: #2d3a2e;
+  font:
+    17px/1.9 "Yu Mincho",
+    serif;
+  letter-spacing: 0.06em;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(0, 340px);
+  gap: 24px;
+  padding: 24px;
+}
+h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+h3 {
+  margin: 0;
+  color: #3c6e47;
+  font-size: 24px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 60px;
+}
+button {
+  margin: 4px;
+  padding: 6px 22px;
+  border: 2px solid #3c6e47;
+  border-radius: 20px;
+  background: #dcebd8;
+  text-transform: uppercase;
+}
+input,
+textarea {
+  margin: 6px;
+  padding: 12px;
+  border: 2px solid #3c6e47;
+}
+.sales,
+.goals {
+  overflow: hidden;
+  border: 1px solid #c3cdbf;
+}
+.sales {
+  height: 400px;
+}
+.goals {
+  height: 158px;
+}
+@media (max-width: 1000px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

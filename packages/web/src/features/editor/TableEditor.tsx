@@ -32,12 +32,32 @@ export interface TableEditorProps {
   readonly fonts?: readonly FontChoice[];
   /** Adds a font file to `fonts`. When omitted, an added font lasts until the page is closed. */
   readonly onAddFont?: AddFont;
+  /** Shows the workbook without letting it be changed. The application can still change the session. */
+  readonly isReadOnly?: boolean;
+  /** Whether there are the tools above the grid; true when omitted. */
+  readonly hasToolbars?: boolean;
+  /** Whether there is the bar with the address and the value of the active cell; true when omitted. */
+  readonly hasValueBar?: boolean;
+  /** Whether there is the bar with the tabs of the sheets, messages and totals; true when omitted. */
+  readonly hasStatusBar?: boolean;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
 
 /** Spreadsheet-like editor of a workbook, filling the element it is in. */
-export function TableEditor({ session, language, labels, fonts, onAddFont, className, style }: TableEditorProps): ReactElement {
+export function TableEditor({
+  session,
+  language,
+  labels,
+  fonts,
+  onAddFont,
+  isReadOnly = false,
+  hasToolbars = true,
+  hasValueBar = true,
+  hasStatusBar = true,
+  className,
+  style,
+}: TableEditorProps): ReactElement {
   const snapshot = useTableSnapshot(session);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [menuAnchor, setMenuAnchor] = useState<PopupAnchor | null>(null);
@@ -62,8 +82,8 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
   const shownLanguage = language ?? detectLanguage(navigator.language);
   const texts = useMemo(() => ({ ...getLabels(shownLanguage), ...labels }), [shownLanguage, labels]);
   const editor: EditorContextValue = useMemo(
-    () => ({ session, snapshot, labels: texts, focusGrid, openSearch }),
-    [session, snapshot, texts, focusGrid, openSearch],
+    () => ({ session, snapshot, labels: texts, isReadOnly, focusGrid, openSearch }),
+    [session, snapshot, texts, isReadOnly, focusGrid, openSearch],
   );
 
   const open = async (file: File): Promise<void> => {
@@ -71,7 +91,7 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
     focusGrid();
   };
   const handleDrag = (event: DragEvent): void => {
-    if (event.dataTransfer.types.includes("Files")) {
+    if (!isReadOnly && event.dataTransfer.types.includes("Files")) {
       event.preventDefault();
       setIsDropping(true);
     }
@@ -82,6 +102,9 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
     }
   };
   const handleDrop = (event: DragEvent): void => {
+    if (isReadOnly) {
+      return;
+    }
     event.preventDefault();
     setIsDropping(false);
     const file = event.dataTransfer.files[0];
@@ -96,25 +119,29 @@ export function TableEditor({ session, language, labels, fonts, onAddFont, class
       <ColorPickerStyles />
       <EditorStyles />
       <div
-        className={className === undefined ? "te-editor" : `te-editor ${className}`}
+        className={`te-editor sc-scope ${className ?? ""}`}
         style={style}
         onDragOver={handleDrag}
         onDragLeave={handleLeave}
         onDrop={handleDrop}
       >
-        <TableToolbar onOpenFile={(file) => void open(file)} />
-        <ColorPickerLanguage language={shownLanguage}>
-          <FormatToolbar fonts={fontsHandle} />
-        </ColorPickerLanguage>
-        <ValueBar />
+        {hasToolbars && <TableToolbar onOpenFile={(file) => void open(file)} />}
+        {hasToolbars && !isReadOnly && (
+          <ColorPickerLanguage language={shownLanguage}>
+            <FormatToolbar fonts={fontsHandle} />
+          </ColorPickerLanguage>
+        )}
+        {hasValueBar && <ValueBar />}
         <div className="te-main">
           <Grid inputRef={inputRef} onOpenMenu={setMenuAnchor} />
           {searchRequest > 0 && <SearchPanel request={searchRequest} onClose={closeSearch} />}
         </div>
-        <div className="te-status">
-          <SheetTabs />
-          <StatusText />
-        </div>
+        {hasStatusBar && (
+          <div className="te-status">
+            <SheetTabs />
+            <StatusText />
+          </div>
+        )}
         {menuAnchor !== null && <CellMenu anchor={menuAnchor} onClose={closeMenu} />}
         {isDropping && <div className="te-drop">{texts.dropFile}</div>}
       </div>

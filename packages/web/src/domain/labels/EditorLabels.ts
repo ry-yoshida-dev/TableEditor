@@ -7,6 +7,7 @@ import type { NumberFormatKind } from "@/domain/numberFormatChoices.js";
 export interface EditorLabels {
   readonly tableTools: string;
   readonly formatTools: string;
+  readonly moreTools: string;
   readonly undo: string;
   readonly redo: string;
   readonly openFile: string;

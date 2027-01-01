@@ -13,6 +13,7 @@ const NAME_PROBLEMS: Readonly<Record<SheetNameProblem, string>> = {
 export const japaneseLabels: EditorLabels = {
   tableTools: "表の操作",
   formatTools: "書式",
+  moreTools: "その他のツール",
   undo: "元に戻す",
   redo: "やり直す",
   openFile: "Excel / CSV / TSV を開く",

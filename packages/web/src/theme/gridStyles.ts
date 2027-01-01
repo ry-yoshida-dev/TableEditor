@@ -1,6 +1,6 @@
 /** The cells, their heads, the selection, and the field over the active cell. */
 export const gridStyles = `
-.te-main { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.te-main { position: relative; display: grid; flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .te-grid {
   display: grid;
   grid-template: 26px minmax(0, 1fr) / 48px minmax(0, 1fr);

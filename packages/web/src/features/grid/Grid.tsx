@@ -37,7 +37,7 @@ export interface GridProps {
 
 /** The cells of the active sheet with their heads. Only those in view are drawn. */
 export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
-  const { session, snapshot, labels, focusGrid } = useEditor();
+  const { session, snapshot, labels, isReadOnly, focusGrid } = useEditor();
   const { workbook, selection, revealed, draft } = snapshot;
   const sheet = session.getActiveSheet();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -172,7 +172,7 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
     selected,
     active: activeRange,
     filled: fillPreview === null ? null : findFilledRange(selected, fillPreview),
-    handleLabel: labels.fillHandle,
+    ...(!isReadOnly && { handleLabel: labels.fillHandle }),
   };
   return (
     <div className="te-grid" data-painting={snapshot.isPainting} onContextMenu={openMenu}>
@@ -206,6 +206,9 @@ export function Grid({ inputRef, onOpenMenu }: GridProps): ReactElement {
         onPointerUp={release}
         onPointerCancel={release}
         onDoubleClick={({ target }) => {
+          if (isReadOnly) {
+            return;
+          }
           if (isFillHandle(target)) {
             session.fillBesideNeighbor();
           } else if (draft === null) {

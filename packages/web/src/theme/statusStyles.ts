@@ -2,6 +2,7 @@
 export const statusStyles = `
 .te-status {
   display: flex;
+  flex: none;
   align-items: center;
   min-height: 31px;
   border-top: 1px solid var(--te-line);

@@ -11,9 +11,9 @@ export interface SearchPanelProps {
   readonly onClose: () => void;
 }
 
-/** Finding and replacing text in the active sheet, beside the cells. */
+/** Finding and replacing text in the active sheet, beside the cells; only finding where nothing can be changed. */
 export function SearchPanel({ request, onClose }: SearchPanelProps): ReactElement {
-  const { session, labels } = useEditor();
+  const { session, labels, isReadOnly } = useEditor();
   const textRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState<SearchQuery>({ text: "", isCaseSensitive: false, isWholeCell: false });
   const [replacement, setReplacement] = useState("");
@@ -83,24 +83,26 @@ export function SearchPanel({ request, onClose }: SearchPanelProps): ReactElemen
           <Icon name="close" />
         </ToolButton>
       </div>
-      <div className="te-search-row">
-        <input
-          aria-label={labels.replacement}
-          placeholder={labels.replacement}
-          autoComplete="off"
-          value={replacement}
-          onChange={({ currentTarget }) => setReplacement(currentTarget.value)}
-          onKeyDown={(event) => runOnEnter(event, replace)}
-        />
-        <button type="button" disabled={hasNone} onClick={replace}>
-          <Icon name="replace" />
-          {labels.replaceNext}
-        </button>
-        <button type="button" disabled={hasNone} onClick={replaceAll}>
-          <Icon name="replaceAll" />
-          {labels.replaceAll}
-        </button>
-      </div>
+      {!isReadOnly && (
+        <div className="te-search-row">
+          <input
+            aria-label={labels.replacement}
+            placeholder={labels.replacement}
+            autoComplete="off"
+            value={replacement}
+            onChange={({ currentTarget }) => setReplacement(currentTarget.value)}
+            onKeyDown={(event) => runOnEnter(event, replace)}
+          />
+          <button type="button" disabled={hasNone} onClick={replace}>
+            <Icon name="replace" />
+            {labels.replaceNext}
+          </button>
+          <button type="button" disabled={hasNone} onClick={replaceAll}>
+            <Icon name="replaceAll" />
+            {labels.replaceAll}
+          </button>
+        </div>
+      )}
       <div className="te-search-row">
         {(["isCaseSensitive", "isWholeCell"] as const).map((option) => (
           <label key={option}>

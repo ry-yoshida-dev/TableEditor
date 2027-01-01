@@ -1,4 +1,4 @@
-import { type PopupAnchor, PopupMenu } from "@style-controls/web";
+import { type MenuItem, type PopupAnchor, PopupMenu } from "@style-controls/web";
 import type { ReactElement } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -11,7 +11,7 @@ export interface CellMenuProps {
 
 /** Commands for the selected cells. */
 export function CellMenu({ anchor, onClose }: CellMenuProps): ReactElement {
-  const { session, labels } = useEditor();
+  const { session, labels, isReadOnly } = useEditor();
   const copy = async (): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(session.copy());
@@ -29,16 +29,17 @@ export function CellMenu({ anchor, onClose }: CellMenuProps): ReactElement {
       session.cut();
     }
   };
+  const copyItem: MenuItem = { label: labels.copy, icon: <Icon name="copy" />, hint: "Ctrl+C", onSelect: () => void copy() };
+  if (isReadOnly) {
+    return <PopupMenu anchor={anchor} label={labels.cellMenu} onClose={onClose} groups={[[copyItem]]} />;
+  }
   return (
     <PopupMenu
       anchor={anchor}
       label={labels.cellMenu}
       onClose={onClose}
       groups={[
-        [
-          { label: labels.cut, icon: <Icon name="cut" />, hint: "Ctrl+X", onSelect: () => void cut() },
-          { label: labels.copy, icon: <Icon name="copy" />, hint: "Ctrl+C", onSelect: () => void copy() },
-        ],
+        [{ label: labels.cut, icon: <Icon name="cut" />, hint: "Ctrl+X", onSelect: () => void cut() }, copyItem],
         [
           {
             label: labels.insertRow,

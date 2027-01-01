@@ -21,9 +21,9 @@ type OpenMenu =
 
 const DRAG_THRESHOLD = 6;
 
-/** Tabs of the sheets, to show, add, rename and reorder them. */
+/** Tabs of the sheets, to show, add, rename and reorder them; only to show them where nothing can be changed. */
 export function SheetTabs(): ReactElement {
-  const { session, snapshot, labels, focusGrid } = useEditor();
+  const { session, snapshot, labels, isReadOnly, focusGrid } = useEditor();
   const { sheets, activeId } = snapshot.workbook;
   const listRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<TabDrag | null>(null);
@@ -84,13 +84,13 @@ export function SheetTabs(): ReactElement {
               data-sheet={sheet.id}
               data-dragged={drag?.id === sheet.id && drag.position !== null}
               aria-selected={sheet.id === activeId}
-              title={labels.sheetTabHint}
+              {...(!isReadOnly && { title: labels.sheetTabHint })}
               // Moving the element itself during a drag would end the pointer capture.
               style={{ order: findOrder(sheets, index, drag) }}
               onPointerDown={(event) => {
                 event.preventDefault();
                 session.activateSheet(sheet.id);
-                if (event.button === 0) {
+                if (event.button === 0 && !isReadOnly) {
                   setDrag({ id: sheet.id, startX: event.clientX, position: null });
                   event.currentTarget.setPointerCapture(event.pointerId);
                 }
@@ -99,9 +99,16 @@ export function SheetTabs(): ReactElement {
               onPointerUp={dropTab}
               onPointerCancel={() => setDrag(null)}
               onClick={() => session.activateSheet(sheet.id)}
-              onDoubleClick={() => setRenamedId(sheet.id)}
+              onDoubleClick={() => {
+                if (!isReadOnly) {
+                  setRenamedId(sheet.id);
+                }
+              }}
               onContextMenu={(event) => {
                 event.preventDefault();
+                if (isReadOnly) {
+                  return;
+                }
                 setMenu({ kind: "sheet", anchor: anchorAt(event), id: sheet.id });
               }}
             >
@@ -110,16 +117,18 @@ export function SheetTabs(): ReactElement {
           ),
         )}
       </div>
-      <ToolButton
-        label={labels.newSheet}
-        shortcut="Shift+F11"
-        onClick={() => {
-          addSheet();
-          focusGrid();
-        }}
-      >
-        <Icon name="plus" />
-      </ToolButton>
+      {!isReadOnly && (
+        <ToolButton
+          label={labels.newSheet}
+          shortcut="Shift+F11"
+          onClick={() => {
+            addSheet();
+            focusGrid();
+          }}
+        >
+          <Icon name="plus" />
+        </ToolButton>
+      )}
       {menu?.kind === "list" && (
         <PopupMenu
           anchor={menu.anchor}

@@ -20,7 +20,7 @@ type Drag =
 
 /** Numbers beside the rows: pressing selects rows, and dragging a border changes a height. */
 export function RowHeads({ view, selected, onPreviewHeight }: RowHeadsProps): ReactElement {
-  const { session, snapshot, focusGrid } = useEditor();
+  const { session, snapshot, isReadOnly, focusGrid } = useEditor();
   const { selection } = snapshot;
   const dragRef = useRef<Drag | null>(null);
   const rowAt = (event: PointerEvent): number => indexAtPoint(view, event.clientY - event.currentTarget.getBoundingClientRect().top);
@@ -81,7 +81,7 @@ export function RowHeads({ view, selected, onPreviewHeight }: RowHeadsProps): Re
         style={{ top: view.metrics.startOf(row), height: view.metrics.sizeOf(row), lineHeight: `${view.metrics.sizeOf(row) - 1}px` }}
       >
         {row + 1}
-        <span className="te-resizer" data-resize-row={row} />
+        {!isReadOnly && <span className="te-resizer" data-resize-row={row} />}
       </div>
     ));
   return (

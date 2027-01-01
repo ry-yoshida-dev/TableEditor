@@ -1,4 +1,4 @@
-import { Toolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
+import { CompactToolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
 import type { HorizontalAlignment, StyleToggle, VerticalAlignment } from "@table-editor/core";
 import type { ReactElement } from "react";
 
@@ -46,7 +46,7 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
     focusGrid();
   };
   return (
-    <Toolbar label={labels.formatTools}>
+    <CompactToolbar label={labels.formatTools} moreLabel={labels.moreTools}>
       <ToolButton
         label={labels.paintFormat}
         isPressed={snapshot.isPainting}
@@ -110,6 +110,6 @@ export function FormatToolbar({ fonts }: FormatToolbarProps): ReactElement {
       <ToolButton label={labels.clearFormat} onClick={run(() => session.clearFormat())}>
         <Icon name="clearFormat" />
       </ToolButton>
-    </Toolbar>
+    </CompactToolbar>
   );
 }

@@ -22,7 +22,7 @@ type Drag =
 
 /** Letters above the columns: pressing selects columns, and dragging a border changes a width. */
 export function ColumnHeads({ view, selected, onPreviewWidth, measureFit }: ColumnHeadsProps): ReactElement {
-  const { session, snapshot, focusGrid } = useEditor();
+  const { session, snapshot, isReadOnly, focusGrid } = useEditor();
   const { selection } = snapshot;
   const dragRef = useRef<Drag | null>(null);
   const columnAt = (event: PointerEvent): number => indexAtPoint(view, event.clientX - event.currentTarget.getBoundingClientRect().left);
@@ -83,7 +83,7 @@ export function ColumnHeads({ view, selected, onPreviewWidth, measureFit }: Colu
         style={{ left: view.metrics.startOf(column), width: view.metrics.sizeOf(column) }}
       >
         {formatColumn(column)}
-        <span className="te-resizer" data-resize-column={column} />
+        {!isReadOnly && <span className="te-resizer" data-resize-column={column} />}
       </div>
     ));
   return (

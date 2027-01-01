@@ -28,8 +28,9 @@ export const baseStyles = `
   --sc-accent-faint: var(--te-accent-faint);
   --sc-danger: var(--te-danger);
   position: relative;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -39,7 +40,7 @@ export const baseStyles = `
   color-scheme: light;
   font: 13px/1.5 var(--te-font);
 }
-:where(.te-editor) *, :where(.te-editor) *::before, :where(.te-editor) *::after { box-sizing: border-box; min-width: 0; }
+:where(.te-editor) *::before, :where(.te-editor) *::after { box-sizing: border-box; }
 .te-editor :is(button, input, textarea) { color: inherit; font: inherit; }
 .te-editor button { cursor: pointer; }
 .te-editor button:disabled { opacity: 0.35; cursor: default; }

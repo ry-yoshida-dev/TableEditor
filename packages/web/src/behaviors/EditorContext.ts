@@ -8,6 +8,8 @@ export interface EditorContextValue {
   readonly session: TableSession;
   readonly snapshot: TableSnapshot;
   readonly labels: EditorLabels;
+  /** Whether the workbook is only shown. */
+  readonly isReadOnly: boolean;
   /** Put the keyboard back into the grid. */
   readonly focusGrid: () => void;
   /** Show the panel to find and replace, with the keyboard in it. */

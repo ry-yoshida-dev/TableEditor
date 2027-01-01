@@ -1,4 +1,4 @@
-import { Toolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
+import { CompactToolbar, ToolbarSeparator, ToolButton } from "@style-controls/web";
 import { type ReactElement, useRef } from "react";
 
 import { useEditor } from "@/behaviors/EditorContext.js";
@@ -11,16 +11,26 @@ export interface TableToolbarProps {
   readonly onOpenFile: (file: File) => void;
 }
 
-/** Undo, files, searching, rows and columns, and sorting. */
+/** Undo, files, searching, rows and columns, and sorting; only saving and searching where nothing can be changed. */
 export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
-  const { session, snapshot, labels, focusGrid, openSearch } = useEditor();
+  const { session, snapshot, labels, isReadOnly, focusGrid, openSearch } = useEditor();
   const fileRef = useRef<HTMLInputElement>(null);
   const run = (command: () => void) => (): void => {
     command();
     focusGrid();
   };
+  if (isReadOnly) {
+    return (
+      <CompactToolbar label={labels.tableTools} moreLabel={labels.moreTools}>
+        <SaveButton />
+        <ToolButton label={labels.search} shortcut="Ctrl+F" onClick={openSearch}>
+          <Icon name="search" />
+        </ToolButton>
+      </CompactToolbar>
+    );
+  }
   return (
-    <Toolbar label={labels.tableTools}>
+    <CompactToolbar label={labels.tableTools} moreLabel={labels.moreTools}>
       <ToolButton label={labels.undo} shortcut="Ctrl+Z" isDisabled={!snapshot.canUndo} onClick={run(() => session.undo())}>
         <Icon name="undo" />
       </ToolButton>
@@ -72,6 +82,6 @@ export function TableToolbar({ onOpenFile }: TableToolbarProps): ReactElement {
       <ToolButton label={labels.transpose} onClick={run(() => session.transpose())}>
         <Icon name="transpose" />
       </ToolButton>
-    </Toolbar>
+    </CompactToolbar>
   );
 }

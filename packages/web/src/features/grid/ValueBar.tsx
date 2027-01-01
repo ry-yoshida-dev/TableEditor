@@ -6,7 +6,7 @@ import { insertLineBreak } from "@/behaviors/insertLineBreak.js";
 
 /** Address of the selected cells, where others can be entered, and the value of the active cell. */
 export function ValueBar(): ReactElement {
-  const { session, snapshot, labels, focusGrid } = useEditor();
+  const { session, snapshot, labels, isReadOnly, focusGrid } = useEditor();
   const [address, setAddress] = useState<string | null>(null);
   const { draft } = snapshot;
   const goToAddress = (text: string): void => {
@@ -43,10 +43,11 @@ export function ValueBar(): ReactElement {
         className="te-value"
         rows={1}
         aria-label={labels.valueField}
+        readOnly={isReadOnly}
         autoComplete="off"
         value={draft?.text ?? session.getActiveText()}
         onFocus={() => {
-          if (draft === null) {
+          if (draft === null && !isReadOnly) {
             session.editActiveCell();
           }
         }}

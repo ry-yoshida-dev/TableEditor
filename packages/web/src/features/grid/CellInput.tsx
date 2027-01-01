@@ -39,7 +39,7 @@ interface FieldShape {
  */
 export function CellInput({ inputRef, left, top, width, height, rowsPerPage }: CellInputProps): ReactElement {
   const editor = useEditor();
-  const { session, snapshot, labels } = editor;
+  const { session, snapshot, labels, isReadOnly } = editor;
   const { draft } = snapshot;
   const text = draft?.text ?? "";
   const isEditing = draft !== null;
@@ -70,12 +70,13 @@ export function CellInput({ inputRef, left, top, width, height, rowsPerPage }: C
       data-editing={isEditing}
       aria-label={labels.cell(formatRange({ top: row, left: column, bottom: row, right: column }), session.getActiveText())}
       rows={1}
+      readOnly={isReadOnly}
       spellCheck={false}
       autoComplete="off"
       style={{ ...toCellCss(style), left, top }}
       value={text}
       onCompositionStart={() => {
-        if (!isEditing) {
+        if (!isEditing && !isReadOnly) {
           session.startDraft("typing", "");
         }
       }}
@@ -84,9 +85,9 @@ export function CellInput({ inputRef, left, top, width, height, rowsPerPage }: C
       }
       onKeyDown={(event) => handleGridKey(event, editor, rowsPerPage)}
       onCopy={(event) => handleCopy(event, () => session.copy())}
-      onCut={(event) => handleCopy(event, () => session.cut())}
+      onCut={(event) => handleCopy(event, () => (isReadOnly ? session.copy() : session.cut()))}
       onPaste={(event) => {
-        if (!isEditing) {
+        if (!isEditing && !isReadOnly) {
           event.preventDefault();
           session.paste(event.clipboardData.getData("text/plain"));
         }

@@ -6,6 +6,10 @@ React `TableEditor`, which shows a `TableSession` of `@table-editor/core`. The t
 language of the browser unless given, and colors can be changed through the `--te-*` custom properties of
 [the theme](src/theme/baseStyles.ts).
 
+The editor fits into small places: tools there is no room for are behind a button. `isReadOnly` shows a workbook without
+letting it be changed, and `hasToolbars`, `hasValueBar` and `hasStatusBar` take away the parts around the grid. Styles the
+application gives to elements, such as `button { … }`, do not reach the editor; those given by a class do.
+
 ## Components
 
 | Component | Responsibility |
@@ -17,6 +21,12 @@ language of the browser unless given, and colors can be changed through the `--t
 | [LICENSE](LICENSE) | The repository's license, shipped in the package |
 
 ## Examples
+
+A table to look at, without anything around it:
+
+```tsx
+<TableEditor session={session} isReadOnly hasToolbars={false} hasValueBar={false} hasStatusBar={false} />
+```
 
 A part beside the editor that follows its selection:
 

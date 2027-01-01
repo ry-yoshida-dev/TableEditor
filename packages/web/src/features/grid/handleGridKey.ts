@@ -40,23 +40,24 @@ export function handleGridKey(event: KeyboardEvent, editor: EditorContextValue, 
 type Command = () => void;
 
 function findCommand(event: KeyboardEvent, editor: EditorContextValue, rowsPerPage: number): Command | null {
-  const { session, snapshot } = editor;
+  const { session, snapshot, isReadOnly } = editor;
   const hasModifier = (event.ctrlKey || event.metaKey) && !event.altKey;
-  const style = hasModifier ? STYLE_KEYS[event.key.toLowerCase()] : undefined;
+  const style = hasModifier && !isReadOnly ? STYLE_KEYS[event.key.toLowerCase()] : undefined;
   if (style !== undefined) {
     return () => session.toggleStyle(style);
   }
   if (hasModifier && /^[fh]$/i.test(event.key) && !event.shiftKey) {
     return editor.openSearch;
   }
-  const format = hasModifier && event.shiftKey ? FORMAT_KEYS[event.code] : undefined;
+  const format = hasModifier && !isReadOnly && event.shiftKey ? FORMAT_KEYS[event.code] : undefined;
   if (format !== undefined) {
     return () => format(session);
   }
   if (snapshot.draft !== null) {
     return findDraftCommand(event, editor);
   }
-  return hasModifier ? findModifiedCommand(event, editor) : findPlainCommand(event, editor, rowsPerPage);
+  const edit = isReadOnly ? null : hasModifier ? findModifiedEdit(event, editor) : findPlainEdit(event, editor);
+  return edit ?? (hasModifier ? findModifiedMove(event, editor) : findPlainMove(event, editor, rowsPerPage));
 }
 
 function findDraftCommand({ key, shiftKey, altKey, target }: KeyboardEvent, { session, snapshot }: EditorContextValue): Command | null {
@@ -80,27 +81,16 @@ function findDraftCommand({ key, shiftKey, altKey, target }: KeyboardEvent, { se
   }
 }
 
-function findModifiedCommand({ key, shiftKey }: KeyboardEvent, { session, snapshot }: EditorContextValue): Command | null {
-  const arrow = ARROWS[key];
-  if (arrow !== undefined) {
-    return () => session.jump(arrow, shiftKey);
-  }
+/** Command changing the cells. */
+function findModifiedEdit({ key, shiftKey }: KeyboardEvent, { session, snapshot }: EditorContextValue): Command | null {
   const axis = snapshot.selection.span === "columns" ? "column" : "row";
   switch (key.toLowerCase()) {
-    case "a":
-      return () => session.selectAll();
     case "z":
       return () => (shiftKey ? session.redo() : session.undo());
     case "y":
       return () => session.redo();
     case "d":
       return () => session.repeatFirstRow();
-    case "home":
-      return () => session.goTo({ row: 0, column: 0 }, shiftKey);
-    case "end": {
-      const { bottom, right } = session.getUsedRange();
-      return () => session.goTo({ row: bottom, column: right }, shiftKey);
-    }
     case "-":
       return () => session.editStructure("delete", axis);
     // The plus sign is on different keys: with Shift on ";" in a Japanese layout.
@@ -111,7 +101,45 @@ function findModifiedCommand({ key, shiftKey }: KeyboardEvent, { session, snapsh
   }
 }
 
-function findPlainCommand(event: KeyboardEvent, { session, snapshot, labels }: EditorContextValue, rowsPerPage: number): Command | null {
+/** Command moving the selection. */
+function findModifiedMove({ key, shiftKey }: KeyboardEvent, { session }: EditorContextValue): Command | null {
+  const arrow = ARROWS[key];
+  if (arrow !== undefined) {
+    return () => session.jump(arrow, shiftKey);
+  }
+  switch (key.toLowerCase()) {
+    case "a":
+      return () => session.selectAll();
+    case "home":
+      return () => session.goTo({ row: 0, column: 0 }, shiftKey);
+    case "end": {
+      const { bottom, right } = session.getUsedRange();
+      return () => session.goTo({ row: bottom, column: right }, shiftKey);
+    }
+    default:
+      return null;
+  }
+}
+
+/** Command changing the cells. */
+function findPlainEdit({ key, shiftKey }: KeyboardEvent, { session, snapshot, labels }: EditorContextValue): Command | null {
+  switch (key) {
+    case "F2":
+      return () => session.editActiveCell();
+    case "F11":
+      return shiftKey ? (): void => session.addSheet(labels.sheetName(snapshot.workbook.sheets.length + 1)) : null;
+    case "Escape":
+      return () => session.cancelPainting();
+    case "Delete":
+    case "Backspace":
+      return () => session.clearValues();
+    default:
+      return null;
+  }
+}
+
+/** Command moving the selection. */
+function findPlainMove(event: KeyboardEvent, { session, snapshot }: EditorContextValue, rowsPerPage: number): Command | null {
   const { key, shiftKey, altKey } = event;
   const arrow = ARROWS[key];
   if (arrow !== undefined) {
@@ -124,15 +152,6 @@ function findPlainCommand(event: KeyboardEvent, { session, snapshot, labels }: E
       return () => session.moveBy(step, 0);
     case "Tab":
       return () => session.moveBy(0, step);
-    case "F2":
-      return () => session.editActiveCell();
-    case "F11":
-      return shiftKey ? (): void => session.addSheet(labels.sheetName(snapshot.workbook.sheets.length + 1)) : null;
-    case "Escape":
-      return () => session.cancelPainting();
-    case "Delete":
-    case "Backspace":
-      return () => session.clearValues();
     case "Home":
       return () => session.goTo({ row: (shiftKey ? focus : anchor).row, column: 0 }, shiftKey);
     case "PageDown":
